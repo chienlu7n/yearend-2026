@@ -334,6 +334,11 @@ textarea{width:100%;min-height:200px;resize:vertical}
 .awStep{text-align:center;font-size:22px;opacity:.7}.awName{text-align:center;font-size:clamp(44px,7vw,100px);margin:8px 0}
 .awWin{text-align:center;min-height:2.6em;font-size:clamp(34px,5vw,72px)}.awWin small{display:block;font-size:.45em;margin-top:6px}.awWin.pop{animation:pop .6s}
 #fv-title{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center}#fv-title[hidden]{display:none}
+.grpH{font-size:clamp(24px,2.6vw,34px);margin:26px 0 10px}
+.grpGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;width:100%}.grpGrid:empty{display:none}
+.tcGrp{max-width:1200px;margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.grp{background:#fffdf8;border:4px solid var(--ink);border-radius:14px 6px 16px 8px;padding:14px 18px;box-shadow:5px 5px 0 var(--ink)}
+.grp b{display:block;font-size:clamp(22px,2.2vw,30px);margin-bottom:6px}.grp p{margin:4px 0;font-size:clamp(17px,1.6vw,22px);line-height:1.45}.grp p i{font-style:normal;opacity:.65;margin-right:6px}
 .tcName{font-size:clamp(90px,17vw,240px);line-height:1.05;text-align:center}.tcTime{font-size:clamp(24px,3vw,40px);opacity:.7;margin-top:18px}
 .cdTxt{max-width:1000px;margin:10px auto;padding:30px 36px;background:#fffdf8;border:5px solid var(--ink);border-radius:16px 6px 18px 8px;font-size:clamp(26px,3.4vw,46px);line-height:1.45;box-shadow:8px 8px 0 var(--ink);white-space:pre-wrap}
 .cdWho{text-align:center;font-size:clamp(34px,5vw,70px);min-height:1.4em;margin:18px 0}
@@ -527,6 +532,7 @@ footer a{color:var(--ink)}
    <div class="warn">糖霜不要加太多水！<span>太稀會一直流下來，房子會黏不住</span></div>
    <button class="big" data-torn="pink" type="button" id="introGo">開始 20 分鐘倒數</button>
   </div></div>
+  <h3 class="grpH">分組</h3><div class="grpGrid" id="introGrp"></div>
  </div>
  <div class="fv" id="fv-timer" hidden>
   <h2 id="tmTitle">聖誕違建盃</h2>
@@ -547,7 +553,7 @@ footer a{color:var(--ink)}
    <div class="row flowCtl"><button class="big" data-torn="pink" type="button" id="awNext">揭曉</button><button type="button" data-torn="paper" id="awBack">回到評分進度</button></div>
   </div>
  </div>
- <div class="fv" id="fv-title" hidden><div class="tcName" id="tcName"></div><div class="tcTime" id="tcTime"></div></div>
+ <div class="fv" id="fv-title" hidden><div class="tcName" id="tcName"></div><div class="tcTime" id="tcTime"></div><div class="grpGrid tcGrp" id="tcGrp"></div></div>
  <div class="fv" id="fv-card" hidden>
   <h2>祝福卡：猜猜是誰寫的？</h2>
   <div class="cdTxt" id="cdTxt"></div><div class="cdWho" id="cdWho"></div>
@@ -1893,17 +1899,22 @@ const FTABS=[['sched','程序表'],['intro','薑餅屋說明'],['timer','計時'
 const JUDGES=['至凌','宜萱','世賢','芷萱','乙惠'];
 const AWARDS=[['最佳違建獎','造型荒謬程度、創意及突破常規'],['最佳糖霜獎','糖霜技巧、線條及細節'],['最佳裝飾獎','色彩搭配、裝飾及整體美感'],['最佳薑薑薑薑','整體創意、特色及驚喜程度'],['最佳安全獎','結構穩定性、完整度及牢固程度']];
 const GROUPS=[['第一組','潘潘、曹克之'],['第二組','張瑀婕、高嘉音'],['第三組','李淯瑋、張紜榕'],['第四組','王語涵、蔡崴仲'],['第五組','陳宣翊、莊宇揚']];
+const HOUSE_GRP=[['第一組','潘潘、曹克之','呂綺恩'],['第二組','張瑀婕、高嘉音','林怡如'],['第三組','李淯瑋、張紜榕','謝姵螢'],['第四組','王語涵、蔡崴仲','陳敬淙'],['第五組','陳宣翊、莊宇揚','林浩宇'],['哥姐','自由參加','']];
+const TALK_GRP=[['A 組',[['臺藝','呂綺恩、潘潘、張瑀婕、張紜榕、高嘉音、李淯瑋、陳宣翊、曹克之、林冠甫'],['桌長','林浩宇'],['哥姐','蘇世賢、林宜萱、謝至凌、劉凱傑']]],
+ ['B 組',[['致理','蔡崴仲、佩綺、王語涵、姵螢'],['板聯','怡如'],['亞東','莊宇揚'],['桌長','陳敬淙'],['哥姐','蘇芷萱、江宇東、劉諭、林浩維、王乙惠']]]];
+const grpHTML=(name,lines)=>`<div class="grp" data-torn="paper"><b>${esc(name)}</b>${lines.map(([k,v])=>`<p>${k?`<i>${esc(k)}</i>`:''}${esc(v)}</p>`).join('')}</div>`;
+function grpFill(){$('#introGrp').innerHTML=HOUSE_GRP.map(([n,m,a])=>grpHTML(n,a?[['',m],['小天使',a]]:[['',m]])).join('')}
 let flowV='sched';
 const hm=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
 function flowShow(k){flowV=k;FTABS.forEach(([t])=>{const b=$('#ft-'+t);if(b)b.setAttribute('aria-pressed',t==k||(k=='title'&&false))});
  ['sched','intro','timer','award','title','card'].forEach(t=>$('#fv-'+t).hidden=t!=k);if(k=='sched')schedRender();if(k=='award')awRender();if(k=='card'&&!CD.list)cdNext();window.scrollTo(0,$('#flow').offsetTop-10)}
-function flowRender(){if(!$('#flowTabs').children.length){$('#flowTabs').innerHTML=FTABS.map(([t,n])=>`<button type="button" data-torn="paper" id="ft-${t}">${n}</button>`).join('');torn($('#flowTabs'));FTABS.forEach(([t])=>$('#ft-'+t).onclick=()=>flowShow(t))}
+function flowRender(){grpFill();if(!$('#flowTabs').children.length){$('#flowTabs').innerHTML=FTABS.map(([t,n])=>`<button type="button" data-torn="paper" id="ft-${t}">${n}</button>`).join('');torn($('#flowTabs'));FTABS.forEach(([t])=>$('#ft-'+t).onclick=()=>flowShow(t))}
  flowShow(flowV)}
 function schedRender(){const d=new Date(),now=d.getHours()*60+d.getMinutes();let nextI=FLOW.findIndex(f=>hm(f[0])>now);
  $('#sched').innerHTML=FLOW.map((f,i)=>{const a=hm(f[0]),b=hm(f[1]),cl=now>=a&&now<b?'now':i==nextI?'next':now>=b?'past':'';
   return `<li class="${cl}${f[5]?' go':''}" data-i="${i}"><span class="tm">${f[0]}～${f[1]}</span><span class="it">${esc(f[2])}${cl=='now'?'<span class="tag">進行中</span>':cl=='next'?'<span class="tag">下一個</span>':''}</span><span>${esc(f[3])}</span><span class="small">${esc(f[4])}</span></li>`}).join('');
  $('#sched').querySelectorAll('li.go').forEach(li=>li.onclick=()=>{const f=FLOW[+li.dataset.i];if(f[5]=='wheel'){location.hash='wheel';return}
-  if(f[5]=='title'){$('#tcName').textContent=f[2];$('#tcTime').textContent=`${f[0]}～${f[1]}`}if(f[5]=='timer')tmSet(20,f[2]);flowShow(f[5])})}
+  if(f[5]=='title'){$('#tcName').textContent=f[2];$('#tcTime').textContent=`${f[0]}～${f[1]}`+(f[4]?`　${f[4]}`:'');$('#tcGrp').innerHTML=f[2]=='大家談'?TALK_GRP.map(([n,l])=>grpHTML(n,l)).join(''):''}if(f[5]=='timer')tmSet(20,f[2]);flowShow(f[5])})}
 setInterval(()=>{if($('#flow').classList.contains('on')&&flowV=='sched')schedRender()},30000);
 $('#flowFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
 /* countdown */
