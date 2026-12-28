@@ -105,14 +105,14 @@ body.shooting #prog{display:block}
 #mk{font-family:PixelMadou,"Madou Futo Maru Gothic",Huninn,"Microsoft JhengHei",sans-serif}
 #mk canvas{image-rendering:pixelated}
 #mk .mkl{background-color:#cfc6b8;background-image:linear-gradient(45deg,#c6bcad 25%,transparent 25%,transparent 75%,#c6bcad 75%),linear-gradient(45deg,#c6bcad 25%,transparent 25%,transparent 75%,#c6bcad 75%);background-size:32px 32px;background-position:0 0,16px 16px}
-#mk .tabs button,#mk .optgrid button,#mk .swatch button,#mk input{border-radius:0;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+#mk .tabs button,#mk .optgrid button,#mk .swatch button,#mk input,#mk select{border-radius:0;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
 #mk .tabs button[aria-pressed=true]{transform:translate(4px,4px);box-shadow:none}
 #mk .optgrid button[aria-pressed=true]{background:#fff3b0;transform:translate(4px,4px);box-shadow:none;outline:4px solid var(--pink);outline-offset:-10px}
 #mk .swatch button[aria-pressed=true]{transform:translate(4px,4px);box-shadow:none;outline:4px solid #fff;outline-offset:-10px}
 #mk .mkr{border-left-width:6px}
 #mk [data-torn]{background-image:none!important;border:4px solid var(--ink);border-radius:0;box-shadow:4px 4px 0 var(--ink)}
 #mk [data-torn=pink]{background-color:var(--pink)}#mk [data-torn=blue]{background-color:var(--blue)}#mk [data-torn=paper]{background-color:#fff}
-#mk input{font-family:inherit}
+#mk input,#mk select{font-family:inherit}
 @media(max-width:760px){.mkwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.mkl{flex-direction:row;padding:10px}#mkPv{height:24dvh}.mkr{border-left:0;border-top:4px solid var(--ink);padding:12px}.optgrid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.mkbar .big{min-height:50px}}
 .me{display:flex;gap:14px;align-items:center;text-align:left}
 .me canvas{width:64px;height:83px}
@@ -395,7 +395,7 @@ footer a{color:var(--ink)}
  <div class="mkwrap">
   <div class="mkl">
    <canvas id="mkPv" width="400" height="520" aria-label="薑餅人預覽"></canvas>
-   <label class="f">薑餅人名字<input id="mkName" maxlength="10" placeholder="替薑餅人取個名字" autocomplete="off"></label>
+   <label class="f">薑餅人名字<select id="mkName" aria-label="選你的名字"></select></label>
   </div>
   <div class="mkr">
    <div class="tabs" id="mkTabs"></div>
@@ -1205,8 +1205,11 @@ function gbCrop(cv,a,[x,y,w,h],hold=false){const c=cv.getContext('2d');c.clearRe
 let chars=(store.get('xm-gb',[])||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name).slice(0,10),a:fixGB(x.a)})),curId=store.get('xm-gbcur',null),mkA=null,mkCat='dough',mkEdit=null;
 const curChar=()=>chars.find(x=>x.id==curId)||null;
 let mkBack=null;
-function mkFresh(){mkEdit=null;mkA=randAv();$('#mkName').value='';mkCat='dough';renderMk()}
-function openMaker(edit){const ch=edit?curChar():null;mkEdit=ch?ch.id:null;mkA=ch?fixGB(ch.a):randAv();$('#mkName').value=ch?ch.name:'';mkCat='dough';renderMk();
+const short2=n=>{const t=[...String(n).trim()];return t.length<=2?t.join(''):t.slice(-2).join('')};
+function mkNames(cur){const ns=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];if(cur&&!ns.includes(cur))ns.push(cur);
+ $('#mkName').innerHTML='<option value="">選你的名字</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#mkName').value=cur||''}
+function mkFresh(){mkEdit=null;mkA=randAv();mkNames('');mkCat='dough';renderMk()}
+function openMaker(edit){const ch=edit?curChar():null;mkEdit=ch?ch.id:null;mkA=ch?fixGB(ch.a):randAv();mkNames(ch?ch.name:'');mkCat='dough';renderMk();
  const h=location.hash.slice(1);if(h!='make'){mkBack=h||null;location.hash='make'}setTimeout(()=>window.scrollTo(0,$('#make').offsetTop-10),60)}
 function mkDone(){const b=mkBack;mkBack=null;mkFresh();if(b)location.hash=b}
 function renderMk(){const C=GB[mkCat];
@@ -1221,7 +1224,7 @@ function renderMk(){const C=GB[mkCat];
  const c=$('#mkPv').getContext('2d');c.clearRect(0,0,400,520);c.imageSmoothingEnabled=false;c.drawImage(gbCanvas(mkA),2,30,GBW*9,GBH*9)}
 $('#mkRand').onclick=()=>{mkA=randAv();renderMk()};
 $('#mkCancel').onclick=mkDone;
-$('#mkSave').onclick=()=>{const name=$('#mkName').value.trim().slice(0,10);if(!name){$('#mkName').focus();toast('替薑餅人取個名字！');return}
+$('#mkSave').onclick=()=>{const name=$('#mkName').value.trim().slice(0,10);if(!name){$('#mkName').focus();toast('先選你的名字！');return}
  if(mkEdit){const ch=chars.find(x=>x.id==mkEdit);ch.name=name;ch.a=mkA}else{curId=Date.now().toString(36);chars.unshift({id:curId,name,a:mkA})}
  chars=chars.slice(0,30);store.set('xm-gb',chars);store.set('xm-gbcur',curId);
  // tell the other computers about this gingerbread too (a 0-point row, shown only in the gingerbread village)
@@ -1871,11 +1874,11 @@ const chDelay=ch=>PUNC.includes(ch)&&ch!=' '?.18:.05;
 const NAR=['2026 就快要結束了','謝謝這一年，有大家在身邊','一起笑過、一起累過，也一起長大了','2027，也請多多指教'];
 function byeOpen(){const list=byeMsgs();
  let tfa=new Map();try{townFolk().forEach(f=>{if(!tfa.has(f.name))tfa.set(f.name,f.a)})}catch(e){}
- const avOf=new Map();list.forEach(m=>{if(!avOf.has(m.who)||m.a)avOf.set(m.who,m.a||avOf.get(m.who)||tfa.get(m.who)||randAv())});
+ const avOf=new Map();list.forEach(m=>{if(!avOf.has(m.who)||m.a)avOf.set(m.who,m.a||avOf.get(m.who)||tfa.get(m.who)||tfa.get(short2(m.who))||randAv())});
  const people=[...avOf].map(([name,a])=>({name,a}));let extra=[];try{extra=townFolk().filter(f=>!avOf.has(f.name)).map(f=>({name:f.name,a:f.a}))}catch(e){}
  const castN=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean))];
  /* with a cast list: exactly those people (plus any speaker missing from it); without one, the old way */
- const folk=castN.length?[...castN,...people.map(p=>p.name).filter(n=>!castN.includes(n))].slice(0,30).map(name=>({name,a:avOf.get(name)||tfa.get(name)||randAv()}))
+ const folk=castN.length?[...castN,...people.map(p=>p.name).filter(n=>!castN.includes(n))].slice(0,30).map(name=>({name,a:avOf.get(name)||tfa.get(name)||tfa.get(short2(name))||randAv()}))
   :[...people.slice(0,24),...extra].slice(0,Math.max(16,Math.min(24,people.length))),N=folk.length,two=N>8,n1=two?Math.ceil(N/2):N;
  const L=document.createElement('canvas');L.width=480;L.height=270;
  const mc=$('#byc').getContext('2d');const script=[];list.forEach((m,pi)=>{const pgs=byePages(mc,m.txt);pgs.forEach((lines,k)=>{const txt=lines.join(''),cs=[...txt];script.push({...m,txt,lines:lines.map(l=>[...l]),pi,pg:k,pgs:pgs.length,ty:cs.reduce((a,ch)=>a+chDelay(ch),0),w:.4+cs.length*.06})})});
