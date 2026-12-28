@@ -344,6 +344,8 @@ textarea{width:100%;min-height:200px;resize:vertical}
 @media(max-width:760px){.songF{grid-template-columns:minmax(0,1fr)}}
 .songF input,.songF select{min-height:50px;font-size:18px}
 .songStaff{margin:10px 0 16px;max-width:1000px}
+.songPlayer{aspect-ratio:16/9;width:min(100%,760px);border:4px solid var(--ink);background:#000}.songPlayer[hidden]{display:none}.songPlayer iframe{width:100%;height:100%;display:block}
+.songList li.playing{background:var(--yel);border-width:5px}
 .songList{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:1000px}
 .songList li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:#fffdf8;border:3px solid var(--ink);border-radius:12px 5px 14px 6px}
 .songList li.done{opacity:.5}
@@ -563,17 +565,18 @@ footer a{color:var(--ink)}
 
 <section id="song">
  <h2>點歌</h2>
- <p class="lead">想聽什麼歌？寫下歌名，有 YouTube 連結更好，工作人員會照順序播。</p>
+ <p class="lead">想聽什麼歌？貼上 YouTube 連結（在 YouTube 按「分享」→「複製連結」），會照順序自動播。</p>
  <form class="songF" id="songF">
   <select id="songWho" aria-label="你的名字"></select>
-  <input id="songT" maxlength="40" placeholder="歌名（和歌手）" aria-label="歌名" autocomplete="off">
-  <input id="songU" maxlength="200" placeholder="YouTube 連結（可以不填）" aria-label="YouTube 連結" autocomplete="off" inputmode="url">
+  <input id="songU" maxlength="200" placeholder="YouTube 連結" aria-label="YouTube 連結" autocomplete="off" inputmode="url">
+  <input id="songT" maxlength="40" placeholder="歌名（可以不填）" aria-label="歌名" autocomplete="off">
   <button data-torn="pink" type="submit">點歌</button>
  </form>
  <div class="box songStaff" id="songStaff" hidden>
-  <b>工作人員：播放</b>
-  <div class="row"><button type="button" data-torn="yel" id="songAll">用 YouTube 依序播放還沒播的歌</button><span class="small" id="songAllMsg"></span></div>
-  <div class="small">在登入你 YouTube 會員帳號的電腦上按，就不會有廣告。沒附連結的歌按「播放」會打開 YouTube 搜尋。</div>
+  <b>工作人員：自動播放</b>
+  <div class="row"><button class="big" type="button" data-torn="pink" id="songAuto">開始自動播放</button><button type="button" data-torn="paper" id="songSkip">跳過這首</button><span id="songNow"></span></div>
+  <div class="songPlayer" id="songPlayer" hidden><div id="ytBox"></div></div>
+  <div class="small">放完一首會自動標成「播過了」、接著播下一首，大家新點的歌也會自動排進來。用登入你 YouTube 會員帳號的瀏覽器播，比較不會有廣告。</div>
  </div>
  <ol class="songList" id="songList"></ol>
 </section>
@@ -1847,17 +1850,29 @@ function renderSongs(fresh){const el=$('#songList');if(!el)return;
  if(fresh||!$('#songWho').options.length){const cur=$('#songWho').value||curChar()?.name||'';const ns=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];if(cur&&!ns.includes(cur))ns.push(cur);
   $('#songWho').innerHTML='<option value="">你的名字</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#songWho').value=cur}
  const L=songs(),staff=unlocked();$('#songStaff').hidden=!staff;
- const left=L.filter(x=>!x.done&&x.yt).length;$('#songAllMsg').textContent=left?`${left} 首有連結的歌還沒播`:'沒有附連結、還沒播的歌';
- el.innerHTML=L.length?L.map((x,i)=>`<li class="${x.done?'done':''}"><span class="no">${i+1}</span><span class="ti">${esc(x.title)}${x.yt?' ▶':''}</span><span class="who">${esc(x.who)} 點的</span><span class="st">${x.done?'播過了':'排隊中'}</span>${staff?`<span class="row"><a class="btn small" data-torn="yel" href="${esc(songUrl(x))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">播放</a>${x.done?'':`<button type="button" data-torn="paper" data-done="${esc(x.id)}">播過了</button>`}<button type="button" data-torn="paper" data-del="${esc(x.id)}">刪除</button></span>`:''}</li>`).join(''):'<li class="small">還沒有人點歌，第一首給你點！</li>';
+  el.innerHTML=L.length?L.map((x,i)=>`<li class="${x.done?'done':''}${SA.cur&&SA.cur.id==x.id?' playing':''}"><span class="no">${i+1}</span><span class="ti">${esc(x.title)}${x.yt?' ▶':''}</span><span class="who">${esc(x.who)} 點的</span><span class="st">${SA.cur&&SA.cur.id==x.id?'正在播':x.done?'播過了':x.yt?'排隊中':'沒有連結'}</span>${staff?`<span class="row">${x.yt?`<button type="button" data-torn="yel" data-play="${esc(x.id)}">現在播</button>`:`<a class="btn small" data-torn="paper" href="${esc(songUrl(x))}" target="_blank" rel="noopener">搜尋</a>`}${x.done?'':`<button type="button" data-torn="paper" data-done="${esc(x.id)}">播過了</button>`}<button type="button" data-torn="paper" data-del="${esc(x.id)}">刪除</button></span>`:''}</li>`).join(''):'<li class="small">還沒有人點歌，第一首給你點！</li>';
  torn(el);
- el.querySelectorAll('[data-play]').forEach(a=>a.onclick=()=>{const x=L.find(s=>s.id==a.dataset.play);if(x&&!x.done)setTimeout(()=>{addRow({g:'songdone',n:x.id});renderSongs()},300)});
+ el.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const x=L.find(s=>s.id==b.dataset.play);if(x)saStart(x)});
+ if(SA.on&&!SA.cur&&SA.ready)saNext();
  el.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{addRow({g:'songdone',n:b.dataset.done});renderSongs()});
  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('刪除這首點歌？')){addRow({g:'hide',n:b.dataset.del});renderSongs();toast('已刪除')}})}
-$('#songF').onsubmit=e=>{e.preventDefault();const who=$('#songWho').value,title=$('#songT').value.replace(/\s+/g,' ').trim().slice(0,40),u=$('#songU').value.trim(),yt=ytId(u);
- if(!who){$('#songWho').focus();toast('先選你的名字');return}if(!title){$('#songT').focus();toast('寫一下歌名');return}if(u&&!yt){$('#songU').focus();toast('這不像 YouTube 連結，可以不填');return}
+$('#songF').onsubmit=async e=>{e.preventDefault();const who=$('#songWho').value,u=$('#songU').value.trim(),yt=ytId(u);let title=$('#songT').value.replace(/\s+/g,' ').trim();
+ if(!who){$('#songWho').focus();toast('先選你的名字');return}if(!yt){$('#songU').focus();toast(u?'這不像 YouTube 連結':'貼上 YouTube 連結');return}
  if(Date.now()-songT<15000){toast('慢一點，等幾秒再點下一首');return}songT=Date.now();
- addRow({g:'song',n:title,s:who,av:yt?{yt}:null});$('#songT').value='';$('#songU').value='';renderSongs();toast('點好了！')};
-$('#songAll').onclick=()=>{const ids=songs().filter(x=>!x.done&&x.yt).map(x=>x.yt).slice(0,50);if(!ids.length){toast('沒有附連結、還沒播的歌');return}window.open('https://www.youtube.com/watch_videos?video_ids='+ids.join(','),'_blank','noopener')};
+ if(!title){try{const ac=new AbortController();setTimeout(()=>ac.abort(),3500);const j=await (await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+yt),{signal:ac.signal})).json();title=String(j.title||'')}catch(err){}}
+ addRow({g:'song',n:(title||'YouTube 歌曲').slice(0,40),s:who,av:{yt}});$('#songT').value='';$('#songU').value='';renderSongs();toast('點好了！')};
+/* auto play on the staff computer: an embedded YouTube player works through the queue in order */
+const SA={on:false,cur:null,ready:false,p:null,load:null};
+const ytLoad=()=>SA.load??=new Promise(res=>{window.onYouTubeIframeAPIReady=res;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>toast('載入不了 YouTube 播放器，請確認網路');document.head.appendChild(sc)});
+async function saStart(x){SA.on=true;$('#songPlayer').hidden=false;$('#songAuto').textContent='停止自動播放';try{bgmStop()}catch(e){}
+ await ytLoad();if(!SA.p)await new Promise(res=>{SA.p=new YT.Player('ytBox',{width:'100%',height:'100%',playerVars:{autoplay:1,rel:0,playsinline:1},
+  events:{onReady:()=>{SA.ready=true;res()},onStateChange:ev=>{if(ev.data===YT.PlayerState.ENDED)saDone()},onError:()=>{toast('這首不能在這裡播，跳過');saDone()}}})});
+ x?saPlay(x):saNext()}
+function saPlay(x){SA.cur=x;SA.p.loadVideoById(x.yt);$('#songNow').textContent=`正在播：${x.title}（${x.who} 點的）`;renderSongs()}
+function saNext(){if(!SA.on||!SA.ready)return;const x=songs().find(s=>!s.done&&s.yt);if(!x){SA.cur=null;$('#songNow').textContent='都播完了，等大家點新的歌';return}saPlay(x)}
+function saDone(){const x=SA.cur;SA.cur=null;if(x)addRow({g:'songdone',n:x.id});renderSongs()}
+$('#songAuto').onclick=()=>{if(SA.on){SA.on=false;try{SA.p&&SA.p.pauseVideo()}catch(e){}SA.cur=null;$('#songAuto').textContent='開始自動播放';$('#songNow').textContent='已停止';renderSongs();return}saStart()};
+$('#songSkip').onclick=()=>{if(SA.on&&SA.cur)saDone()};
 /* ===== 程序 (big screen): schedule with now/next, contest intro, countdown, judging and award reveal, title cards, blessing cards ===== */
 const FLOW=[['19:00','20:00','前置準備','場地佈置、道具及材料準備','全體工作人員',''],['20:00','20:30','自由入場','領取名牌、繳交禮物、自由用餐及聊天','全體人員','title'],
  ['20:30','20:35','活動開場','開場致詞、活動介紹','怡如','title'],['20:35','20:40','比賽準備','兩人一組、發放材料、規則說明','怡如','intro'],
