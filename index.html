@@ -309,6 +309,15 @@ textarea{width:100%;min-height:200px;resize:vertical}
 .talkList{list-style:none;margin:0 auto;padding:0;max-width:820px;display:grid;gap:18px}
 .talkList li{display:flex;align-items:center;gap:18px;padding:22px 26px;background-size:100% 100%}
 .talkList .no{flex:none;width:52px;height:52px;display:grid;place-items:center;font-size:26px;background-size:100% 100%}
+.songF{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;margin:14px 0;max-width:1000px}
+@media(max-width:760px){.songF{grid-template-columns:minmax(0,1fr)}}
+.songF input,.songF select{min-height:50px;font-size:18px}
+.songStaff{margin:10px 0 16px;max-width:1000px}
+.songList{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:1000px}
+.songList li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:#fffdf8;border:3px solid var(--ink);border-radius:12px 5px 14px 6px}
+.songList li.done{opacity:.5}
+.songList .no{font-size:22px;min-width:1.6em}.songList .ti{flex:1 1 220px;font-size:20px;min-width:0;overflow-wrap:anywhere}.songList .who{font-size:15px}
+.songList .st{font-size:14px;padding:2px 10px;border:2px solid var(--ink);border-radius:20px;background:var(--yel)}.songList li.done .st{background:#ddd}
 .talkList .tx{font-size:clamp(20px,2.8vw,30px);line-height:1.35}
 @keyframes pop{0%{transform:rotate(-8deg) scale(.6);opacity:0}70%{transform:rotate(2deg) scale(1.04)}100%{transform:none}}
 /* admin */
@@ -347,6 +356,7 @@ footer a{color:var(--ink)}
   <a href="#cards" data-torn="blue">大家談</a>
   <a href="#vs" data-torn="pink">對戰</a>
   <a href="#town" data-torn="grn">薑幹話</a>
+  <a href="#song" data-torn="yel">點歌</a>
   <a href="#bye" data-torn="#2b2f48" style="color:#fff">神秘影片</a>
  </nav></div>
 </header>
@@ -473,6 +483,22 @@ footer a{color:var(--ink)}
  <div class="small" id="tLineMsg">點薑餅人的時候，有一半機會講大家寫的薑幹話。</div>
  <div class="tPhoto" id="tPhoto" hidden><img id="tPhotoImg" alt="薑幹話大合照"><div class="row"><button type="button" data-torn="yel" id="tPhotoDl">下載合照</button><button type="button" data-torn="paper" id="tPhotoX">收起來</button></div></div>
 </section>
+<section id="song">
+ <h2>點歌</h2>
+ <p class="lead">想聽什麼歌？寫下歌名，有 YouTube 連結更好，工作人員會照順序播。</p>
+ <form class="songF" id="songF">
+  <select id="songWho" aria-label="你的名字"></select>
+  <input id="songT" maxlength="40" placeholder="歌名（和歌手）" aria-label="歌名" autocomplete="off">
+  <input id="songU" maxlength="200" placeholder="YouTube 連結（可以不填）" aria-label="YouTube 連結" autocomplete="off" inputmode="url">
+  <button data-torn="pink" type="submit">點歌</button>
+ </form>
+ <div class="box songStaff" id="songStaff" hidden>
+  <b>工作人員：播放</b>
+  <div class="row"><button type="button" data-torn="yel" id="songAll">用 YouTube 依序播放還沒播的歌</button><span class="small" id="songAllMsg"></span></div>
+  <div class="small">在登入你 YouTube 會員帳號的電腦上按，就不會有廣告。沒附連結的歌按「播放」會打開 YouTube 搜尋。</div>
+ </div>
+ <ol class="songList" id="songList"></ol>
+</section>
 <section id="bye">
  <div class="vault" id="vault">
   <svg class="lockIco" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f2c94c" d="M5 2h6v1h1v4h-2V4H6v3H4V3h1z"/><path fill="#e2533f" d="M3 7h10v8H3z"/><path fill="#1c1c1c" d="M7 9h2v1H8v2H7z"/><path fill="#ff8a75" d="M3 7h10v1H3z"/></svg>
@@ -592,7 +618,7 @@ footer a{color:var(--ink)}
     <label class="f">一局秒數<input type="number" id="a_time" min="15" max="180"></label>
     <label class="f">生命數<input type="number" id="a_lives" min="1" max="5"></label>
     <label class="row"><input type="checkbox" id="a_music"> 背景音樂（接東西的音效跟著「倒數和快門音效」開關）</label>
-    <div class="row"><button type="button" data-torn="paper" id="a_lb">重置遊戲排行榜</button><button type="button" data-torn="paper" id="a_chars">重置薑餅人</button><button type="button" data-torn="paper" id="a_lines0">重置薑幹話</button></div>
+    <div class="row"><button type="button" data-torn="paper" id="a_lb">重置遊戲排行榜</button><button type="button" data-torn="paper" id="a_chars">重置薑餅人</button><button type="button" data-torn="paper" id="a_lines0">重置薑幹話</button><button type="button" data-torn="paper" id="a_song0">重置點歌</button></div>
     <div class="small">排行榜包含接禮物和對戰的分數。重置會套用到所有裝置（連上雲端的話大約 10～20 秒內）；每個按鈕只清自己那一項，雪人和神秘影片的祝福不受影響。重置薑餅人後，大家要重新捏；重置薑幹話會清掉大家寫的話，薑餅人回到只講內建的幹話。</div>
    </div>
    <div class="box">
@@ -701,7 +727,7 @@ const FRAMES=[{id:'poster',name:'海報風',n:1},{id:'tree',name:'聖誕樹',n:1
 const FILTERS=[{id:'none',name:'自然',f:'brightness(1.04) contrast(1.02) saturate(1.04)'},{id:'warm',name:'暖暖燭光',f:'brightness(1.05) saturate(1.12) sepia(.12)',t:'rgba(255,170,100,.25)'},{id:'cool',name:'冬夜',f:'brightness(1.04) contrast(1.04) saturate(.92)',t:'rgba(110,160,255,.3)'},{id:'bright',name:'美白',f:'brightness(1.1) contrast(.95) saturate(1.02)'},{id:'pink',name:'粉嫩',f:'brightness(1.06) saturate(1.08) contrast(.97)',t:'rgba(255,140,180,.25)'},{id:'film',name:'底片',f:'sepia(.25) contrast(.96) brightness(1.06) saturate(.92)'},{id:'bw',name:'黑白',f:'grayscale(1) contrast(1.08) brightness(1.05)'}];
 /* soft-skin pass: a blurred copy laid over the photo at low opacity */
 const BEAUTY=[{a:0,css:0,k:1},{a:.28,css:2,k:450},{a:.42,css:2.5,k:380}];
-const TABS=[['photo','拍貼機'],['make','捏薑餅人'],['catch','接禮物'],['wheel','交換禮物抽籤'],['cards','大家談'],['vs','對戰'],['town','薑幹話'],['bye','神秘影片']];
+const TABS=[['photo','拍貼機'],['make','捏薑餅人'],['catch','接禮物'],['wheel','交換禮物抽籤'],['cards','大家談'],['vs','對戰'],['town','薑幹話'],['song','點歌'],['bye','神秘影片']];
 const DEF_TASKS=`為什麼選現在讀的學校或科系 學到現在的感想
 最近的煩惱
 畢業之後的規劃
@@ -745,6 +771,7 @@ if(!cfg.v5){cfg.v5=true;if(!cfg.tabs.includes('bye'))cfg.tabs=[...cfg.tabs,'bye'
 if(!cfg.v6){cfg.v6=true;if(!cfg.tabs.includes('cards'))cfg.tabs=[...cfg.tabs,'cards'];store.set('xm-cfg',cfg)}
 if(!cfg.v7){cfg.v7=true;cfg.tasks=DEF_TASKS;store.set('xm-cfg',cfg)}
 if(!cfg.v8){cfg.v8=true;if(!cfg.tabs.includes('make')){const i=cfg.tabs.indexOf('photo');cfg.tabs.splice(i+1,0,'make')}store.set('xm-cfg',cfg)}
+if(!cfg.v9){cfg.v9=true;if(!cfg.tabs.includes('song')){const i=cfg.tabs.indexOf('bye');i<0?cfg.tabs.push('song'):cfg.tabs.splice(i,0,'song')}store.set('xm-cfg',cfg)}
 if(!cfg.vsAdded){cfg.vsAdded=true;if(!cfg.tabs.includes('vs'))cfg.tabs=[...cfg.tabs,'vs'];store.set('xm-cfg',cfg)}
 let cfgVer=0;
 function saveCfg(){store.set('xm-cfg',cfg);cfgVer++;applyCfg()}
@@ -787,11 +814,11 @@ let tornN=0;function torn(root=document){root.querySelectorAll('[data-torn]').fo
 torn();paint($('#hdrStar'),'star');paint($('#ptr'),'star');
 
 /* ---------- routing ---------- */
-const ALL=['photo','make','catch','wheel','cards','vs','town','bye','board','admin'];
+const ALL=['photo','make','catch','wheel','cards','vs','town','song','bye','board','admin'];
 function route(){const h=location.hash.slice(1),t=ALL.includes(h)&&(h=='admin'||h=='board'||h=='make'||cfg.tabs.includes(h))?h:(cfg.tabs[0]||'admin');
  document.body.classList.toggle('boardMode',t=='board');if(t=='board')setTimeout(renderBoard);else closeReveal();if(t=='town')setTimeout(townStart);else townStop();
  ALL.forEach(x=>$('#'+x).classList.toggle('on',x==t));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+t));
- if(t=='make'&&!mkA)mkFresh();if(t=='wheel')drawWheel();if(t!='catch')pauseGame();if(t!='vs')vsQuit();else vsShow();if(t=='admin')showAdmin();if(t=='bye'){$('#vaultPw').value='';setTimeout(()=>$('#vaultPw').focus(),50)}}
+ if(t=='make'&&!mkA)mkFresh();if(t=='song')renderSongs(true);if(t=='wheel')drawWheel();if(t!='catch')pauseGame();if(t!='vs')vsQuit();else vsShow();if(t=='admin')showAdmin();if(t=='bye'){$('#vaultPw').value='';setTimeout(()=>$('#vaultPw').focus(),50)}}
 addEventListener('hashchange',route);
 
 /* ===== photo booth ===== */
@@ -1389,8 +1416,8 @@ function rawScores(){const loc=localScores();if(!syncOn()||!remote)return loc;co
 /* resets are g:'reset' rows (n = 'lb' or 'gb') shared like any score, so every device drops what came before the newest one */
 const LB_G=new Set(['catch','race','tower']);
 const rsT=(rows,k)=>rows.reduce((t,x)=>x.g=='reset'&&x.n==k?Math.max(t,+x.t||0):t,0);
-function allScores(){const raw=rawScores(),lb=rsT(raw,'lb'),gb=rsT(raw,'gb'),ln=rsT(raw,'line');
- return raw.filter(x=>!((LB_G.has(x.g)&&(+x.t||0)<=lb)||(x.g=='gb'&&(+x.t||0)<=gb)||(x.g=='line'&&(+x.t||0)<=ln))).map(x=>gb&&isGB(x.av)&&(+x.t||0)<=gb?{...x,av:null}:x)}
+function allScores(){const raw=rawScores(),lb=rsT(raw,'lb'),gb=rsT(raw,'gb'),ln=rsT(raw,'line'),sg=rsT(raw,'song');
+ return raw.filter(x=>!((LB_G.has(x.g)&&(+x.t||0)<=lb)||(x.g=='gb'&&(+x.t||0)<=gb)||(x.g=='line'&&(+x.t||0)<=ln)||((x.g=='song'||x.g=='songdone')&&(+x.t||0)<=sg))).map(x=>gb&&isGB(x.av)&&(+x.t||0)<=gb?{...x,av:null}:x)}
 function resetPull(){const raw=rawScores();
  const gb=rsT(raw,'gb');if(gb>(+store.get('xm-rs-gb',0)||0)){store.set('xm-rs-gb',gb);chars=chars.filter(c=>(parseInt(c.id,36)||0)>gb);if(!chars.some(c=>c.id==curId))curId=null;store.set('xm-gb',chars);store.set('xm-gbcur',curId);try{renderMe()}catch(e){}try{if(T.on)townSync()}catch(e){}}
  const lb=rsT(raw,'lb');if(lb>(+store.get('xm-rs-lb',0)||0)){store.set('xm-rs-lb',lb);store.set('xm-vsh',[]);try{vsHist()}catch(e){}}}
@@ -1401,15 +1428,15 @@ async function pushScores(){if(!syncOn())return syncMsg();if(sync.busy)return;sy
    const sent=new Set(pend.map(x=>x.id)),L=store.get('xm-lb',[]),VS=store.get('xm-vs',[]);[L,VS].forEach(a=>a.forEach(x=>{if(sent.has(x.id))x.up=true}));store.set('xm-lb',L);store.set('xm-vs',VS)}
   const u=cfg.up.gas+(cfg.up.gas.includes('?')?'&':'?')+'token='+encodeURIComponent(cfg.up.token)+'&_='+Date.now();
   const j=await (await fetch(u)).json().catch(()=>null);if(!j||(j.ok&&!j.v))throw Error('old');if(!j.ok)throw Error(j.error);
-  remote={at:Date.now(),rows:j.rows.map(([id,t,g,n,s,p,av,d])=>{let a=null;try{a=av?JSON.parse(av):null}catch(e){}return{id,t,g,n,s,p:+p||0,av:a,d,up:true}})};store.set('xm-remote',remote);sync.err='';cfgPull();resetPull()}
+  remote={at:Date.now(),rows:j.rows.map(([id,t,g,n,s,p,av,d])=>{let a=null;try{a=av?JSON.parse(av):null}catch(e){}return{id,t,g,n,s,p:+p||0,av:a,d,up:true}})};store.set('xm-remote',remote);sync.err='';cfgPull();resetPull();try{renderSongs()}catch(e){}}
  catch(e){sync.err=e.message=='old'?'Apps Script 是舊版：請到後台複製新程式、重新部署':/token/.test(e.message)?'TOKEN 不對，分數只存在這台電腦':'暫時連不上雲端，分數先存在這台電腦，連上後會自動補傳'}
  finally{sync.busy=false}renderLB()}
 /* admin settings travel through the same cloud sheet as a g:'cfg' row; every device applies the newest one */
 const CFG_KEYS=['t1','t2','date','place','schools','groups','tabs','frames','filters','cd','beauty','sound','music','pop','bgmBar','bgmN','time','lives','tasks','cast'];
 const cfgPick=o=>{const r={};CFG_KEYS.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
-function cfgPush(){if(!syncOn())return;const t=Date.now();store.set('xm-cfgT',t);addRow({g:'cfg',n:'設定',av:cfgPick(cfg),t})}
+function cfgPush(){if(!syncOn())return;const t=Date.now();store.set('xm-cfgT',t);addRow({g:'cfg',n:'設定',av:{...cfgPick(cfg),tabsKnown:TABS.map(x=>x[0])},t})}
 function cfgPull(){if(!remote)return;let best=null;for(const x of remote.rows)if(x.g=='cfg'&&x.av&&typeof x.av=='object'&&(!best||(+x.t||0)>(+best.t||0)))best=x;
- if(!best||(+best.t||0)<=(+store.get('xm-cfgT',0)||0))return;store.set('xm-cfgT',+best.t);Object.assign(cfg,cfgPick(best.av));saveCfg();renderBgmBar();
+ if(!best||(+best.t||0)<=(+store.get('xm-cfgT',0)||0))return;store.set('xm-cfgT',+best.t);Object.assign(cfg,cfgPick(best.av));{const kn=Array.isArray(best.av.tabsKnown)?best.av.tabsKnown:['photo','make','catch','wheel','cards','vs','town','bye'];TABS.forEach(([k])=>{if(!kn.includes(k)&&!cfg.tabs.includes(k))cfg.tabs.push(k)})}saveCfg();renderBgmBar();
  if(location.hash=='#admin'&&unlocked()){fillAdmin();renderBgmAdmin()}}
 function syncMsg(){let t='';if(syncOn()){if(sync.err)t=sync.err;else if(remote){const d=new Date(remote.at),n=new Set(remote.rows.map(r=>r.d)).size;t=`已合併 ${n} 台電腦的分數・${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 更新`}else t='連線中…'}
  document.querySelectorAll('.syncMsg').forEach(el=>{el.textContent=t;el.hidden=!t;el.classList.toggle('bad',!!sync.err)});const a=$('#a_syncMsg');if(a)a.textContent=syncOn()?t:'要先選「直接傳 Google 雲端」並填好網址才會合併'}
@@ -1731,6 +1758,27 @@ $('#tNew').onclick=()=>openMaker(false);
 const userLines=()=>{const all=allScores(),hide=new Set(all.filter(x=>x.g=='hide').map(x=>String(x.n)));return all.filter(x=>x.g=='line'&&!hide.has(String(x.id))).map(x=>({id:x.id,txt:String(x.n),t:x.t||0}))};
 let lastLine='',lineT=0;
 function pickLine(){const ul=userLines();let s;for(let k=0;k<5;k++){s=ul.length&&Math.random()<.5?ul[Math.floor(Math.random()*ul.length)].txt:tLine(MEME);if(s!==lastLine)break}return lastLine=s}
+/* ===== 點歌: requests are g:'song' rows (n = title, s = who, av = {yt}); staff mark them played with g:'songdone' rows and remove them with g:'hide' */
+const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);return m?m[1]:''};
+let songT=0;
+function songs(){const all=allScores(),hide=new Set(all.filter(x=>x.g=='hide').map(x=>String(x.n))),done=new Set(all.filter(x=>x.g=='songdone').map(x=>String(x.n)));
+ return all.filter(x=>x.g=='song'&&!hide.has(String(x.id))).sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>({id:String(x.id),title:String(x.n||''),who:String(x.s||''),yt:x.av&&typeof x.av.yt=='string'?x.av.yt:'',done:done.has(String(x.id))}))}
+const songUrl=x=>x.yt?'https://www.youtube.com/watch?v='+x.yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(x.title);
+function renderSongs(fresh){const el=$('#songList');if(!el)return;
+ if(fresh||!$('#songWho').options.length){const cur=$('#songWho').value||curChar()?.name||'';const ns=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];if(cur&&!ns.includes(cur))ns.push(cur);
+  $('#songWho').innerHTML='<option value="">你的名字</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#songWho').value=cur}
+ const L=songs(),staff=unlocked();$('#songStaff').hidden=!staff;
+ const left=L.filter(x=>!x.done&&x.yt).length;$('#songAllMsg').textContent=left?`${left} 首有連結的歌還沒播`:'沒有附連結、還沒播的歌';
+ el.innerHTML=L.length?L.map((x,i)=>`<li class="${x.done?'done':''}"><span class="no">${i+1}</span><span class="ti">${esc(x.title)}${x.yt?' ▶':''}</span><span class="who">${esc(x.who)} 點的</span><span class="st">${x.done?'播過了':'排隊中'}</span>${staff?`<span class="row"><a class="btn small" data-torn="yel" href="${esc(songUrl(x))}" target="_blank" rel="noopener" data-play="${esc(x.id)}">播放</a>${x.done?'':`<button type="button" data-torn="paper" data-done="${esc(x.id)}">播過了</button>`}<button type="button" data-torn="paper" data-del="${esc(x.id)}">刪除</button></span>`:''}</li>`).join(''):'<li class="small">還沒有人點歌，第一首給你點！</li>';
+ torn(el);
+ el.querySelectorAll('[data-play]').forEach(a=>a.onclick=()=>{const x=L.find(s=>s.id==a.dataset.play);if(x&&!x.done)setTimeout(()=>{addRow({g:'songdone',n:x.id});renderSongs()},300)});
+ el.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{addRow({g:'songdone',n:b.dataset.done});renderSongs()});
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('刪除這首點歌？')){addRow({g:'hide',n:b.dataset.del});renderSongs();toast('已刪除')}})}
+$('#songF').onsubmit=e=>{e.preventDefault();const who=$('#songWho').value,title=$('#songT').value.replace(/\s+/g,' ').trim().slice(0,40),u=$('#songU').value.trim(),yt=ytId(u);
+ if(!who){$('#songWho').focus();toast('先選你的名字');return}if(!title){$('#songT').focus();toast('寫一下歌名');return}if(u&&!yt){$('#songU').focus();toast('這不像 YouTube 連結，可以不填');return}
+ if(Date.now()-songT<15000){toast('慢一點，等幾秒再點下一首');return}songT=Date.now();
+ addRow({g:'song',n:title,s:who,av:yt?{yt}:null});$('#songT').value='';$('#songU').value='';renderSongs();toast('點好了！')};
+$('#songAll').onclick=()=>{const ids=songs().filter(x=>!x.done&&x.yt).map(x=>x.yt).slice(0,50);if(!ids.length){toast('沒有附連結、還沒播的歌');return}window.open('https://www.youtube.com/watch_videos?video_ids='+ids.join(','),'_blank','noopener')};
 function addRow(row){const vs=store.get('xm-vs',[]);vs.push(Object.assign({id:uid(),s:'',p:0,t:Date.now()},row));store.set('xm-vs',vs);pushScores()}
 $('#tLineF').onsubmit=e=>{e.preventDefault();const txt=$('#tLine').value.replace(/\s+/g,' ').trim().slice(0,24);if(!txt){$('#tLine').focus();return}
  if(Date.now()-lineT<4000){toast('慢一點，等幾秒再送');return}lineT=Date.now();addRow({g:'line',n:txt});$('#tLine').value='';toast('收到！薑餅人要開始講了');
@@ -2406,6 +2454,7 @@ $('#a_test').onclick=async()=>{readAdmin();saveCfg();const cv=document.createEle
   else $('#a_testMsg').textContent='成功！資料夾裡多了一張「上傳測試」'}catch(e){$('#a_testMsg').textContent='失敗：'+e.message}};
 function twoStep(id,label,fn){let t=0;$(id).onclick=()=>{if(Date.now()-t<3000){fn();$(id).textContent='完成';setTimeout(()=>$(id).textContent=label,1500);t=0}else{t=Date.now();$(id).textContent='再按一次確定';setTimeout(()=>{if(t)$(id).textContent=label},3000)}}}
 twoStep('#a_lb','重置遊戲排行榜',()=>{addRow({g:'reset',n:'lb'});resetPull();renderLB();toast(syncOn()?'已重置，所有裝置的排行榜會跟著清空':'已重置這台電腦的排行榜')});
+twoStep('#a_song0','重置點歌',()=>{addRow({g:'reset',n:'song'});renderSongs();toast(syncOn()?'已重置，所有裝置的點歌單會跟著清空':'已重置這台電腦的點歌單')});
 twoStep('#a_lines0','重置薑幹話',()=>{addRow({g:'reset',n:'line'});renderLines();toast(syncOn()?'已重置，所有裝置的薑幹話會跟著清空':'已重置這台電腦的薑幹話')});
 twoStep('#a_chars','重置薑餅人',()=>{addRow({g:'reset',n:'gb'});resetPull();renderLB();toast(syncOn()?'已重置，所有裝置的薑餅人會跟著清空':'已重置這台電腦的薑餅人')});
 twoStep('#a_hist','清空抽籤紀錄',()=>{hist=[];store.set('xm-hist',[]);renderHist()});
