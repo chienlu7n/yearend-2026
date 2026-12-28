@@ -699,7 +699,7 @@ footer a{color:var(--ink)}
     <label class="f">一局秒數<input type="number" id="a_time" min="15" max="180"></label>
     <label class="f">生命數<input type="number" id="a_lives" min="1" max="5"></label>
     <label class="row"><input type="checkbox" id="a_music"> 背景音樂（接東西的音效跟著「倒數和快門音效」開關）</label>
-    <div class="row"><button type="button" data-torn="paper" id="a_lb">重置遊戲排行榜</button><button type="button" data-torn="paper" id="a_chars">重置薑餅人</button><button type="button" data-torn="paper" id="a_lines0">重置薑幹話</button><button type="button" data-torn="paper" id="a_song0">重置點歌</button><button type="button" data-torn="paper" id="a_score0">重置評分</button></div>
+    <div class="row"><button type="button" data-torn="paper" id="a_lb">重置遊戲排行榜</button><button type="button" data-torn="paper" id="a_chars">重置薑餅人</button><button type="button" data-torn="paper" id="a_lines0">重置薑幹話</button><button type="button" data-torn="paper" id="a_snow0">重置雪人</button><button type="button" data-torn="paper" id="a_song0">重置點歌</button><button type="button" data-torn="paper" id="a_score0">重置評分</button></div>
     <div class="small">排行榜包含接禮物和對戰的分數。重置會套用到所有裝置（連上雲端的話大約 10～20 秒內）；每個按鈕只清自己那一項，雪人和神秘影片的祝福不受影響。重置薑餅人後，大家要重新捏；重置薑幹話會清掉大家寫的話，薑餅人回到只講內建的幹話。</div>
    </div>
    <div class="box">
@@ -1507,8 +1507,8 @@ function rawScores(){const loc=localScores();if(!syncOn()||!remote)return loc;co
 /* resets are g:'reset' rows (n = 'lb' or 'gb') shared like any score, so every device drops what came before the newest one */
 const LB_G=new Set(['catch','race','tower']);
 const rsT=(rows,k)=>rows.reduce((t,x)=>x.g=='reset'&&x.n==k?Math.max(t,+x.t||0):t,0);
-function allScores(){const raw=rawScores(),lb=rsT(raw,'lb'),gb=rsT(raw,'gb'),ln=rsT(raw,'line'),sg=rsT(raw,'song'),sc=rsT(raw,'score');
- return raw.filter(x=>!((x.g=='score'&&(+x.t||0)<=sc)||(LB_G.has(x.g)&&(+x.t||0)<=lb)||(x.g=='gb'&&(+x.t||0)<=gb)||(x.g=='line'&&(+x.t||0)<=ln)||((x.g=='song'||x.g=='songdone')&&(+x.t||0)<=sg))).map(x=>gb&&isGB(x.av)&&(+x.t||0)<=gb?{...x,av:null}:x)}
+function allScores(){const raw=rawScores(),lb=rsT(raw,'lb'),gb=rsT(raw,'gb'),ln=rsT(raw,'line'),sg=rsT(raw,'song'),sc=rsT(raw,'score'),sn=rsT(raw,'snow');
+ return raw.filter(x=>!((x.g=='score'&&(+x.t||0)<=sc)||(x.g=='snow'&&(+x.t||0)<=sn)||(LB_G.has(x.g)&&(+x.t||0)<=lb)||(x.g=='gb'&&(+x.t||0)<=gb)||(x.g=='line'&&(+x.t||0)<=ln)||((x.g=='song'||x.g=='songdone')&&(+x.t||0)<=sg))).map(x=>gb&&isGB(x.av)&&(+x.t||0)<=gb?{...x,av:null}:x)}
 function resetPull(){const raw=rawScores();
  const gb=rsT(raw,'gb');if(gb>(+store.get('xm-rs-gb',0)||0)){store.set('xm-rs-gb',gb);chars=chars.filter(c=>(parseInt(c.id,36)||0)>gb);if(!chars.some(c=>c.id==curId))curId=null;store.set('xm-gb',chars);store.set('xm-gbcur',curId);try{renderMe()}catch(e){}try{if(T.on)townSync()}catch(e){}}
  const lb=rsT(raw,'lb');if(lb>(+store.get('xm-rs-lb',0)||0)){store.set('xm-rs-lb',lb);store.set('xm-vsh',[]);try{vsHist()}catch(e){}}}
@@ -1887,7 +1887,7 @@ const FLOW=[['19:00','20:00','前置準備','場地佈置、道具及材料準�
  ['20:30','20:35','活動開場','開場致詞、活動介紹','怡如','title'],['20:35','20:40','比賽準備','兩人一組、發放材料、規則說明','怡如','intro'],
  ['20:40','21:00','聖誕違建盃','限時20分鐘製作薑餅屋','全體參賽者','timer'],['21:00','21:10','評選及頒獎','作品評分、公布五大獎項','評審、怡如','award'],
  ['21:10','21:30','交換禮物','抽籤、命名介紹、拆禮物','怡如、姵螢','wheel'],['21:30','21:45','活動總結','結語','哥姐','title'],
- ['21:45','22:25','大家談','分享近況、趣事、煩惱及心得','','title'],['22:25','22:35','祝福卡','領取卡片、閱讀祝福、猜測作者','怡如、姵螢','card'],
+ ['21:45','22:25','大家談','分享近況、趣事、煩惱及心得','敬淙、浩宇','title'],['22:25','22:35','祝福卡','領取卡片、閱讀祝福、猜測作者','怡如、姵螢','card'],
  ['22:35','22:50','場地復原','清潔場地、桌椅復位','全體人員','']];
 const FTABS=[['sched','程序表'],['intro','薑餅屋說明'],['timer','計時'],['award','評分頒獎'],['card','祝福卡']];
 const JUDGES=['至凌','宜萱','世賢','芷萱','乙惠'];
@@ -2633,6 +2633,7 @@ function twoStep(id,label,fn){let t=0;$(id).onclick=()=>{if(Date.now()-t<3000){f
 twoStep('#a_lb','重置遊戲排行榜',()=>{addRow({g:'reset',n:'lb'});resetPull();renderLB();toast(syncOn()?'已重置，所有裝置的排行榜會跟著清空':'已重置這台電腦的排行榜')});
 twoStep('#a_score0','重置評分',()=>{addRow({g:'reset',n:'score'});try{awRender()}catch(e){}toast(syncOn()?'已重置，所有評審的分數會清空':'已重置這台電腦的評分')});
 twoStep('#a_song0','重置點歌',()=>{addRow({g:'reset',n:'song'});renderSongs();toast(syncOn()?'已重置，所有裝置的點歌單會跟著清空':'已重置這台電腦的點歌單')});
+twoStep('#a_snow0','重置雪人',()=>{addRow({g:'reset',n:'snow'});try{tSnowSync()}catch(e){}toast(syncOn()?'已重置，所有裝置的雪人會跟著清空':'已重置這台電腦的雪人')});
 twoStep('#a_lines0','重置薑幹話',()=>{addRow({g:'reset',n:'line'});renderLines();toast(syncOn()?'已重置，所有裝置的薑幹話會跟著清空':'已重置這台電腦的薑幹話')});
 twoStep('#a_chars','重置薑餅人',()=>{addRow({g:'reset',n:'gb'});resetPull();renderLB();toast(syncOn()?'已重置，所有裝置的薑餅人會跟著清空':'已重置這台電腦的薑餅人')});
 twoStep('#a_hist','清空抽籤紀錄',()=>{hist=[];store.set('xm-hist',[]);renderHist()});
