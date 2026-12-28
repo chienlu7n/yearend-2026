@@ -1907,7 +1907,7 @@ const byeDur=()=>byeSong()+byeLoops()*byeFull();
    the scale is solved (bisection) so the pages left fit the time before the narration and finale. Worked out once per page. */
 const byeMin=(p,tk)=>Math.max(1.1,2.3-p.ty*tk);
 function byeHold(){const i=BY.i,p=BY.script[i];if(!p)return 1;if(BY.holdI===i)return BY.holdV;const rest=BY.script.slice(i);let ty=0;rest.forEach((q,j)=>{if(j)ty+=q.ty*BY.tk});
- const R=byeDur()-FIN_LEN-BY.narRes-BY.clock-ty-rest.length*BYE_GAP;let lo=0,hi=4;
+ const R=byeDur()-FIN_LEN-BY.narRes-BY.clock-ty-rest.length*BYE_GAP;let lo=0,hi=1;/* never stretch a page past its own weight: spare time goes to the everyone-together ending */
  for(let k=0;k<24;k++){const s=(lo+hi)/2,sum=rest.reduce((a,q)=>a+Math.max(byeMin(q,BY.tk),q.w*s),0);if(sum>R)hi=s;else lo=s}
  BY.holdI=i;BY.holdV=Math.max(byeMin(p,BY.tk),p.w*lo);return BY.holdV}
 function byeAdv(){if(BY.on&&BY.pro!=null){proAdv();return}if(!BY.on||BY.clock<INTRO||BY.nar!=null)return;const ln=BY.script[BY.i];if(!ln)return;const len=[...ln.txt].length;if(BY.shown<len){BY.shown=len;BY.doneAt=BY.clock;return}
