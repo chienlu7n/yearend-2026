@@ -27,8 +27,8 @@ html,body{margin:0}
 #bgmBar.fold .bgmBtns,#bgmBar.fold #bgmStop,#bgmBar.fold .bgmVol{display:none}
 #bgmBar.fold{left:10px;right:auto;transform:none}
 /* keep clear of the "Powered by Netlify" badge in the bottom-right corner */
-#bgmBar:not(.fold){left:10px;transform:none;max-width:calc(100vw - 230px)}
-@media(max-width:700px){#bgmBar:not(.fold){bottom:78px;max-width:calc(100vw - 20px)}body.hasBgm{padding-bottom:150px}}
+#bgmBar:not(.fold){flex-wrap:wrap;justify-content:center;overflow-x:visible}#bgmBar:not(.fold) .bgmBtns{flex-wrap:wrap;justify-content:center}
+@media(max-width:700px){body.hasBgm{padding-bottom:150px}}
 body.hasBgm{padding-bottom:84px}
 .eq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.eq b{width:3px;background:var(--ink);animation:eq .6s steps(3) infinite}.eq b:nth-child(2){animation-delay:-.2s}.eq b:nth-child(3){animation-delay:-.4s}
 @keyframes eq{0%{height:4px}50%{height:14px}100%{height:7px}}
@@ -906,7 +906,16 @@ addEventListener('hashchange',route);
 /* ===== photo booth ===== */
 const stage=$('#stage'),vid=$('#vid');let src=null,mirror=true,busy=false,taken=[];
 const shots=[];
-async function camOn(){try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},facingMode:'user'},audio:false});vid.srcObject=s;await vid.play();src=vid;mirror=true;$('#camMsg').hidden=true;stage.querySelector('img.src')?.remove();applyFilter()}catch(e){$('#camTxt').innerHTML='開不了鏡頭（瀏覽器沒有給權限，或這台電腦沒有鏡頭）<br><span class="small">可以改用上傳照片</span>'}}
+async function camOn(){const why=e=>{const n=e&&e.name||'';
+  return !navigator.mediaDevices?'這個瀏覽器不能開鏡頭（像 Claude App 裡的瀏覽器）。請用 Chrome 或 Safari 打開這個網址。'
+   :n=='NotAllowedError'||n=='SecurityError'?'瀏覽器沒有給鏡頭權限：點網址列左邊的圖示，把「相機」改成「允許」，再重新整理。Mac 也要到「系統設定 → 隱私權與安全性 → 相機」打開這個瀏覽器。'
+   :n=='NotReadableError'||n=='AbortError'?'鏡頭正被別的程式用（FaceTime、Zoom、Meet、Photo Booth…），先把它們關掉再按一次。'
+   :n=='NotFoundError'||n=='OverconstrainedError'?'找不到鏡頭：確認鏡頭有接好，或電腦有內建鏡頭。'
+   :'開不了鏡頭（'+(n||'未知原因')+'）'};
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#camTxt').innerHTML=esc(why(null))+'<br><span class="small">也可以改用上傳照片</span>';return}
+ let s=null,err=null;for(const c of [{video:{width:{ideal:1920},height:{ideal:1080},facingMode:'user'},audio:false},{video:true,audio:false}]){try{s=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e;if(e.name=='NotAllowedError'||e.name=='SecurityError')break}}
+ if(!s){$('#camTxt').innerHTML=esc(why(err))+'<br><span class="small">也可以改用上傳照片</span>';return}
+ try{vid.srcObject=s;await vid.play();src=vid;mirror=true;$('#camMsg').hidden=true;stage.querySelector('img.src')?.remove();applyFilter()}catch(e){$('#camTxt').innerHTML='鏡頭打開了但畫面播不出來，請重新整理再試一次'}}
 $('#camOn').onclick=camOn;
 $('#upl').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.className='src';im.onload=()=>{stage.querySelector('img.src')?.remove();stage.prepend(im);src=im;mirror=false;$('#camMsg').hidden=true;applyFilter()};im.src=URL.createObjectURL(f)};
 
