@@ -827,6 +827,7 @@ const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）21:00–22:30',place:
 高嘉音
 李淯瑋
 林冠甫
+曹克之
 蔡崴仲
 陳敬淙
 佩綺
@@ -836,7 +837,6 @@ const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）21:00–22:30',place:
 莊宇揚
 怡如
 蘇世賢
-黃靚婕
 王乙惠
 江宇東
 劉諭
@@ -844,7 +844,8 @@ const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）21:00–22:30',place:
 蘇芷萱
 謝至凌
 林浩維
-林宜萱`,up:{mode:'none',gas:'',token:''},pin:'1225'};
+林宜萱
+劉凱傑`,up:{mode:'none',gas:'',token:''},pin:'1225'};
 let cfg=Object.assign({},DEF,store.get('xm-cfg',{}));cfg.up=Object.assign({},DEF.up,cfg.up);
 /* site-config.js (next to index.html) can set the shared cloud for everyone who opens the site, so phones sync without any setup */
 const SITE=window.SITE||{};if(SITE.gas&&(cfg.up.mode!=='gas'||cfg.up.gas!==SITE.gas||cfg.up.token!==(SITE.token||''))){cfg.up={mode:'gas',gas:SITE.gas,token:SITE.token||''};cfg.sync=true;store.set('xm-cfg',cfg)}
