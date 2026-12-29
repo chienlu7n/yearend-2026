@@ -340,8 +340,6 @@ textarea{width:100%;min-height:200px;resize:vertical}
 .grp{background:#fffdf8;border:4px solid var(--ink);border-radius:14px 6px 16px 8px;padding:14px 18px;box-shadow:5px 5px 0 var(--ink)}
 .grp b{display:block;font-size:clamp(22px,2.2vw,30px);margin-bottom:6px}.grp p{margin:4px 0;font-size:clamp(17px,1.6vw,22px);line-height:1.45}.grp p i{font-style:normal;opacity:.65;margin-right:6px}
 .tcName{font-size:clamp(90px,17vw,240px);line-height:1.05;text-align:center}.tcTime{font-size:clamp(24px,3vw,40px);opacity:.7;margin-top:18px}
-.cdTxt{max-width:1000px;margin:10px auto;padding:30px 36px;background:#fffdf8;border:5px solid var(--ink);border-radius:16px 6px 18px 8px;font-size:clamp(26px,3.4vw,46px);line-height:1.45;box-shadow:8px 8px 0 var(--ink);white-space:pre-wrap}
-.cdWho{text-align:center;font-size:clamp(34px,5vw,70px);min-height:1.4em;margin:18px 0}
 .jgForm{display:grid;gap:14px;margin-top:14px;max-width:760px}
 .jgG{background:#fffdf8;border:3px solid var(--ink);border-radius:12px 5px 14px 6px;padding:12px 14px}.jgG h3{margin:0 0 8px}.jgG h3 small{font-size:15px;opacity:.75;margin-left:8px}
 .jgRow{display:grid;grid-template-columns:minmax(0,1fr) 6em;gap:10px;align-items:center;padding:4px 0}.jgRow span small{display:block;font-size:13px;opacity:.7}.jgRow select{min-height:44px}
@@ -570,11 +568,6 @@ footer a{color:var(--ink)}
   </div>
  </div>
  <div class="fv" id="fv-title" hidden><div class="tcName" id="tcName"></div><div class="tcTime" id="tcTime"></div><div class="grpGrid tcGrp" id="tcGrp"></div></div>
- <div class="fv" id="fv-card" hidden>
-  <h2>祝福卡：猜猜是誰寫的？</h2>
-  <div class="cdTxt" id="cdTxt"></div><div class="cdWho" id="cdWho"></div>
-  <div class="row flowCtl"><button class="big" data-torn="yel" type="button" id="cdShow">揭曉作者</button><button type="button" data-torn="pink" id="cdNext">下一張</button><span class="small" id="cdCount"></span></div>
- </div>
 </section>
 
 <section id="judge">
@@ -1947,7 +1940,7 @@ const FLOW=[['19:00','20:00','前置準備','場地佈置、道具及材料準�
  ['20:30','20:35','活動開場','開場致詞、活動介紹','怡如','title'],['20:35','20:40','比賽準備','兩人一組、發放材料、規則說明','怡如','intro'],
  ['20:40','21:00','聖誕違建盃','限時20分鐘製作薑餅屋','全體參賽者','timer'],['21:00','21:10','評選及頒獎','作品評分、公布五大獎項','評審、怡如','award'],
  ['21:10','21:30','交換禮物','抽籤、命名介紹、拆禮物','怡如、姵螢','wheel'],['21:30','21:45','活動總結','結語','哥姐','title'],
- ['21:45','22:25','大家談','分享近況、趣事、煩惱及心得','敬淙、浩宇','title'],['22:25','22:35','神秘環節','敬請期待','怡如、姵螢','card'],
+ ['21:45','22:25','大家談','分享近況、趣事、煩惱及心得','敬淙、浩宇','title'],['22:25','22:35','祝福卡','自由交流、領取卡片、閱讀祝福、猜測作者','怡如、姵螢','title'],
  ['22:35','22:50','場地復原','清潔場地、桌椅復位','全體人員','']];
 const FTABS=[['sched','程序表'],['intro','薑餅屋說明'],['timer','計時'],['award','評分頒獎']];
 const JUDGES=['至凌','宜萱','世賢','芷萱','乙惠'];
@@ -1960,11 +1953,11 @@ const TALK_GRP=[['A 組',[['桌長','浩宇'],['臺藝','綺恩、潘潘、瑀�
 const grpHTML=(name,lines)=>`<div class="grp" data-torn="paper"><b>${esc(name)}</b>${lines.map(([k,v])=>`<p>${k?`<i>${esc(k)}</i>`:''}${esc(v)}</p>`).join('')}</div>`;
 function grpFill(){$('#introGrp').innerHTML=HOUSE_GRP.map(([n,m,a])=>grpHTML(n,a?[['',m],['小天使',a]]:[['',m]])).join('')}
 let flowV=ses.get('xm-flow','sched');
-/* results and secret cards need the staff password first; afterwards the page comes back to where it was */
+/* results need the staff password first; afterwards the page comes back to where it was */
 let backTo=null;function needStaff(){if(unlocked())return true;toast('工作人員請先輸入密碼');backTo=location.hash.slice(1)||'flow';location.hash='admin';return false}
 const hm=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
-function flowShow(k){if(k=='card'&&!needStaff())return;flowV=k;if(FTABS.some(([t])=>t==k))ses.set('xm-flow',k);FTABS.forEach(([t])=>{const b=$('#ft-'+t);if(b)b.setAttribute('aria-pressed',t==k||(k=='title'&&false))});
- ['sched','intro','timer','award','title','card'].forEach(t=>$('#fv-'+t).hidden=t!=k);if(k=='sched')schedRender();if(k=='award')awRender();if(k=='card'&&!CD.list)cdNext();window.scrollTo(0,$('#flow').offsetTop-10);if(k=='sched')(document.fonts?.ready||Promise.resolve()).then(()=>setTimeout(()=>{if(flowV!='sched'||!$('#flow').classList.contains('on'))return;const li=$('#sched li.now')||$('#sched li.next');if(li&&li.getBoundingClientRect().bottom>innerHeight)li.scrollIntoView({block:'center'})},80))}
+function flowShow(k){flowV=k;if(FTABS.some(([t])=>t==k))ses.set('xm-flow',k);FTABS.forEach(([t])=>{const b=$('#ft-'+t);if(b)b.setAttribute('aria-pressed',t==k||(k=='title'&&false))});
+ ['sched','intro','timer','award','title'].forEach(t=>$('#fv-'+t).hidden=t!=k);if(k=='sched')schedRender();if(k=='award')awRender();window.scrollTo(0,$('#flow').offsetTop-10);if(k=='sched')(document.fonts?.ready||Promise.resolve()).then(()=>setTimeout(()=>{if(flowV!='sched'||!$('#flow').classList.contains('on'))return;const li=$('#sched li.now')||$('#sched li.next');if(li&&li.getBoundingClientRect().bottom>innerHeight)li.scrollIntoView({block:'center'})},80))}
 function flowRender(){grpFill();if(!$('#flowTabs').children.length){$('#flowTabs').innerHTML=FTABS.map(([t,n])=>`<button type="button" data-torn="paper" id="ft-${t}">${n}</button>`).join('');torn($('#flowTabs'));FTABS.forEach(([t])=>$('#ft-'+t).onclick=()=>flowShow(t))}
  flowShow(flowV)}
 function schedRender(){const d=new Date(),now=d.getHours()*60+d.getMinutes();let nextI=FLOW.findIndex(f=>hm(f[0])>now);
@@ -2056,12 +2049,6 @@ $('#jgSend').onclick=()=>{const who=$('#jgWho').value;if(!who){$('#jgWho').focus
  const v=jgRead(),blank=blanks(v);if(blank&&!confirm(`還有 ${blank} 格沒打分數（會算 0 分），確定送出？`))return;
  const old=scoreBy().get(who);if(old&&old.d&&old.d!=DEV&&!confirm(`${who} 已經從另一支手機送過分數，要用這次的蓋掉嗎？`))return;
  const id=uid();JG.wait=id;JG.shown=id;delete JG.draft[who];store.set('xm-jgdraft',JG.draft);document.activeElement?.blur();addRow({id,g:'score',n:who,av:{v}});jgStatus();toast('傳送中，先不要關掉這一頁')};
-/* blessing cards: show a blessing without its name, then reveal who wrote it */
-const CD={list:null,i:0,shown:false};
-function cdNext(){if(!CD.list||CD.i>=CD.list.length-1){CD.list=FORM_WISH.map(m=>({...m})).sort(()=>Math.random()-.5);CD.i=0}else CD.i++;CD.shown=false;cdDraw()}
-function cdDraw(){const m=CD.list[CD.i];$('#cdTxt').textContent=byeTxt(m.txt);$('#cdWho').textContent=CD.shown?'— '+m.who:'';$('#cdShow').hidden=CD.shown;$('#cdCount').textContent=`第 ${CD.i+1} 張・共 ${CD.list.length} 張`}
-$('#cdShow').onclick=()=>{CD.shown=true;sfx(['E6','G6','C7'],.08,'square',.1,.14);cdDraw()};
-$('#cdNext').onclick=cdNext;
 
 function addRow(row){const vs=store.get('xm-vs',[]);vs.push(Object.assign({id:uid(),s:'',p:0,t:Date.now()},row));store.set('xm-vs',vs);pushScores()}
 $('#tLineF').onsubmit=e=>{e.preventDefault();const txt=$('#tLine').value.replace(/\s+/g,' ').trim().slice(0,24);if(!txt){$('#tLine').focus();return}
