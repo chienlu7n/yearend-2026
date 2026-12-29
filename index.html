@@ -1804,17 +1804,17 @@ function townBg(){if(T.bg)return T.bg;const cv=document.createElement('canvas');
  F(FIRE.x-11,FIRE.y-3,22,5,INK);F(FIRE.x-10,FIRE.y-2,20,3,'#7a5230');F(FIRE.x-4,FIRE.y-5,8,3,INK);F(FIRE.x-3,FIRE.y-4,6,1,'#8f6238');pdisc(c,FIRE.x,FIRE.y-4,20,'rgba(232,137,58,.10)');
  return T.bg=cv}
 /* who lives here: gingerbreads made on this computer plus any seen in the shared scores (catch rounds and new makes) */
-function townFolk(){const map=new Map();
- const own=new Set(chars.map(c=>c.name)),all=allScores();all.forEach(x=>{if(x.g=='gb')own.add(String(x.n))});
- all.forEach(x=>{if(!isGB(x.av)||(x.g!='gb'&&own.has(String(x.n))))return;const key=x.g=='gb'?String(x.id).split('_').slice(0,3).join('_'):'s'+x.n+JSON.stringify(x.av);const o=map.get(key);if(!o||(x.t||0)>=(o.t||0))map.set(key,{key,a:fixGB(x.av),name:x.n,t:x.t||0})});
- chars.forEach(ch=>{const key=`gb_${DEV}_${ch.id}`;map.set(key,{key,a:ch.a,name:ch.name,t:Date.now()})});
- // the same look and name counts once
- const seen=new Set(),out=[];[...map.values()].sort((a,b)=>b.t-a.t).forEach(f=>{const k=f.name+JSON.stringify(f.a);if(!seen.has(k)){seen.add(k);out.push(f)}});
- return out.slice(0,36)}
+/* one per person: remaking replaces the earlier one. Newest = last in the shared list (never a phone's clock); nothing is deleted from the cloud */
+function townFolk(){const nm=n=>short2(n),all=allScores(),mk=new Map(),by=new Map();
+ all.forEach((x,i)=>{if(x.g=='gb'&&isGB(x.av))mk.set(String(x.id).split('_').slice(0,3).join('_'),{a:fixGB(x.av),name:nm(x.n),t:i})});
+ mk.forEach(f=>{const o=by.get(f.name);if(!o||f.t>o.t)by.set(f.name,f)});
+ chars.forEach((ch,i)=>{const n=nm(ch.name);if(!by.has(n)&&!mk.has(`gb_${DEV}_${ch.id}`))by.set(n,{a:ch.a,name:n,t:all.length+30-i})});
+ const made=new Set(by.keys());all.forEach((x,i)=>{const n=nm(x.n);if(x.g!='gb'&&isGB(x.av)&&!made.has(n))by.set(n,{a:fixGB(x.av),name:n,t:i})});
+ return [...by.values()].sort((a,b)=>b.t-a.t).slice(0,36).map(f=>({...f,key:'n'+f.name}))}
 function townSync(){const want=townFolk();let list=want;
  if(!list.length)list=[['小薑',1],['餅餅',2],['糖糖',3]].map(([name,s])=>({key:'demo'+s,name,a:(()=>{const R=rng(s*99),o=randAv();for(const k in GBLIM)o[k]=Math.floor(R()*GBLIM[k]);return o})()}));
- const keep=new Map(T.folk.map(f=>[f.key,f]));T.folk=list.map(f=>{const o=keep.get(f.key);if(o){o.a=o.hatOv!=null?{...f.a,hat:o.hatOv}:f.a;o.name=f.name;return o}
-  const fromLeft=Math.random()<.5;return{key:f.key,a:f.a,name:f.name,x:keep.size?(fromLeft?-20:TW+20):30+Math.random()*(TW-60),y:162+Math.random()*96,dir:fromLeft?1:-1,st:'idle',tm:Math.random()*2,hop:0,say:null,ph:Math.random()*9}});
+ const keep=new Map(T.folk.map(f=>[f.key,f]));T.folk=list.map(f=>{const o=keep.get(f.key);if(o){const k=JSON.stringify(f.a);if(o.look!==k){if(o.look)o.hatOv=null;o.look=k}o.a=o.hatOv!=null?{...f.a,hat:o.hatOv}:f.a;return o}
+  const fromLeft=Math.random()<.5;return{key:f.key,look:JSON.stringify(f.a),a:f.a,name:f.name,x:keep.size?(fromLeft?-20:TW+20):30+Math.random()*(TW-60),y:162+Math.random()*96,dir:fromLeft?1:-1,st:'idle',tm:Math.random()*2,hop:0,say:null,ph:Math.random()*9}});
  tSnowSync();const sn=T.snowAll||0;$('#tCount').textContent=(want.length?`現在住了 ${want.length} 個薑餅人`:'還沒有人搬進來：先捏一個薑餅人！（現在是三個路人）')+(sn?`・全場堆了 ${sn} 個雪人`:'')}
 const tPick=()=>({x:24+Math.random()*(TW-48),y:164+Math.random()*94});
 const tSay=(f,txt,s=2.6)=>{f.say={txt,t:s}};
