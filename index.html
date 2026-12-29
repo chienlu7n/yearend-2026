@@ -582,6 +582,7 @@ footer a{color:var(--ink)}
  <p class="lead">每項 1～10 分：1～3 普通、4～6 良好、7～9 優秀、10 極具特色。打完按最下面的「送出分數」，之後改了再送一次就會更新。</p>
  <label class="f" style="max-width:320px">評審<select id="jgWho"></select></label>
  <div class="jgForm" id="jgForm"></div>
+ <div class="row" style="margin-top:14px"><button type="button" data-torn="grn" id="jgAdd">新增一組</button><button type="button" data-torn="paper" id="jgDel" hidden>移除最後一組</button><span class="small">最多十組</span></div>
  <div class="row" style="margin-top:16px"><button class="big" data-torn="pink" type="button" id="jgSend">送出分數</button><span class="small" id="jgMsg"></span></div>
 </section>
 
@@ -840,7 +841,7 @@ const DEF_TASKS=`為什麼選現在讀的學校或科系 學到現在的感想
 最近的煩惱
 畢業之後的規劃
 工作體驗`;
-const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）20:30–22:30',place:'臺藝大學會之家',schools:['板聯','亞東','致理','臺藝'],groups:['哥姐'],tabs:TABS.map(t=>t[0]),
+const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）20:30–22:30',place:'臺藝大學會之家',schools:['板聯','亞東','致理','臺藝'],groups:['哥姐'],jgn:5,tabs:TABS.map(t=>t[0]),
  frames:FRAMES.map(f=>f.id),filters:FILTERS.map(f=>f.id),cd:3,pop:true,beauty:1,sound:true,music:true,time:60,lives:3,tasks:DEF_TASKS,cast:`綺恩
 潘潘
 瑀婕
@@ -1571,7 +1572,7 @@ async function pushScores(){if(!syncOn())return syncMsg();if(sync.busy){sync.aga
  finally{sync.busy=false;if(sync.again){sync.again=false;setTimeout(pushScores,200)}}
  renderLB();[()=>renderSongs(),awRender,jgTick,()=>{if(T.on)townSync()},()=>{if($('#admin').classList.contains('on')&&unlocked())renderLines()}].forEach(f=>{try{f()}catch(e){}})}
 /* admin settings travel through the same cloud sheet as g:'cfg' rows. A row holds only what was changed; every device adds the rows up in sheet order */
-const CFG_KEYS=['t1','t2','date','place','schools','groups','tabs','frames','filters','cd','beauty','sound','music','pop','bgmN','time','lives','tasks','cast','castV'];
+const CFG_KEYS=['t1','t2','date','place','schools','groups','jgn','tabs','frames','filters','cd','beauty','sound','music','pop','bgmN','time','lives','tasks','cast','castV'];
 const cfgPick=(o,keys=CFG_KEYS)=>{const r={};keys.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
 let cfgSeen=store.get('xm-cfgId',null);
 function cfgPush(keys=CFG_KEYS){if(!syncOn())return;addRow({g:'cfg',n:'設定',av:{...cfgPick(cfg,keys),tabsKnown:TABS.map(x=>x[0])}})}
@@ -1952,6 +1953,7 @@ const FTABS=[['sched','程序表'],['intro','薑餅屋說明'],['timer','計時'
 const JUDGES=['至凌','宜萱','世賢','芷萱','乙惠'];
 const AWARDS=[['最佳違建獎','造型荒謬程度、創意及突破常規'],['最佳糖霜獎','糖霜技巧、線條及細節'],['最佳裝飾獎','色彩搭配、裝飾及整體美感'],['最佳薑薑薑薑','整體創意、特色及驚喜程度'],['最佳安全獎','結構穩定性、完整度及牢固程度']];
 const GROUPS=[['第一組','潘潘、克之'],['第二組','瑀婕、嘉音'],['第三組','淯瑋、紜榕'],['第四組','語涵、崴仲'],['第五組','宣翊、宇揚']];
+const GRP_MAX=10,GRP_NO='六七八九十';
 const HOUSE_GRP=[['第一組','潘潘、克之','綺恩'],['第二組','瑀婕、嘉音','怡如'],['第三組','淯瑋、紜榕','姵螢'],['第四組','語涵、崴仲','敬淙'],['第五組','宣翊、宇揚','浩宇'],['哥姐','自由參加','']];
 const TALK_GRP=[['A 組',[['桌長','浩宇'],['臺藝','綺恩、潘潘、瑀婕、紜榕、嘉音、淯瑋、宣翊、克之、冠甫'],['哥姐','世賢、宜萱、至凌、凱傑'],['小幫手','懷哲']]],
  ['B 組',[['桌長','敬淙'],['致理','崴仲、佩綺、語涵、姵螢'],['板聯','怡如'],['亞東','宇揚'],['哥姐','芷萱、宇東、劉諭、浩維、乙惠']]]];
@@ -1998,7 +2000,10 @@ $('#introGo').onclick=()=>{if(tmBusy()){flowShow('timer');toast('倒數已經開
 tmLoad();
 /* judging: each judge sends one g:'score' row (n = judge, av = {v: [group][award]}); the newest row of each judge counts */
 function scoreBy(){const m=new Map();allScores().filter(x=>x.g=='score'&&JUDGES.includes(String(x.n))&&x.av&&Array.isArray(x.av.v)).forEach(x=>m.set(String(x.n),x));return m}
-const blanks=v=>GROUPS.reduce((n,g,gi)=>n+AWARDS.filter((a,ai)=>!+((v||[])[gi]||[])[ai]).length,0);
+/* scoring groups: the five fixed ones plus nameless ones added on the judge page (cfg.jgn, shared). A group that has a score always counts */
+const topScored=v=>{let n=0;(Array.isArray(v)?v:[]).forEach((g,i)=>{if((g||[]).some(x=>+x))n=i+1});return n};
+const grpList=(m=scoreBy(),...more)=>{const n=Math.min(GRP_MAX,Math.max(GROUPS.length,Math.round(+cfg.jgn)||0,...[...m.values()].map(x=>topScored(x.av.v)),...more.map(topScored)));return Array.from({length:n},(_,i)=>GROUPS[i]||[`第${GRP_NO[i-5]}組`,''])};
+const blanks=v=>grpList().reduce((n,g,gi)=>n+AWARDS.filter((a,ai)=>!+((v||[])[gi]||[])[ai]).length,0);
 const awTot=(m,a,g)=>[...m.values()].reduce((s,x)=>s+(+((x.av.v[g]||[])[a])||0),0);
 /* m = the scores as they were when the ceremony started, so a late change cannot alter awards half way */
 const AW={i:-1,shown:false,busy:false,m:null,arm:0};{const o=ses.get('xm-aw',null);if(o&&o.i>=0&&o.i<AWARDS.length&&Array.isArray(o.m))Object.assign(AW,{i:o.i,shown:!!o.shown,m:new Map(o.m)})}
@@ -2007,16 +2012,16 @@ function awHold(ms){AW.busy=true;$('#awNext').disabled=$('#awPrev').disabled=tru
 function awRender(){if(!$('#awJudges'))return;const m=scoreBy();if(AW.i>=0&&$('#awShow').hidden){$('#awWait').hidden=true;$('#awShow').hidden=false;awStep()}
  $('#awJudges').innerHTML=JUDGES.map(j=>{const b=m.has(j)?blanks(m.get(j).av.v):0;return `<li class="${m.has(j)&&!b?'ok':''}">${esc(j)} ${!m.has(j)?'還沒送':b?`已送出（缺 ${b} 格）`:'已送出'}</li>`}).join('');
  const u=location.origin+location.pathname+'#judge';$('#awUrl').textContent=u;try{QR.draw($('#awQR'),u,5)}catch(e){}
- if(!$('#awTbl').hidden)$('#awTbl').innerHTML=`<table><tr><th></th>${AWARDS.map(a=>`<th>${esc(a[0])}</th>`).join('')}</tr>${GROUPS.map((g,gi)=>`<tr><th>${esc(g[0])}</th>${AWARDS.map((a,ai)=>`<td>${awTot(m,ai,gi)}</td>`).join('')}</tr>`).join('')}</table>`}
+ if(!$('#awTbl').hidden)$('#awTbl').innerHTML=`<table><tr><th></th>${AWARDS.map(a=>`<th>${esc(a[0])}</th>`).join('')}</tr>${grpList(m).map((g,gi)=>`<tr><th>${esc(g[0])}</th>${AWARDS.map((a,ai)=>`<td>${awTot(m,ai,gi)}</td>`).join('')}</tr>`).join('')}</table>`}
 $('#awTblBtn').onclick=()=>{if(!needStaff())return;$('#awTbl').hidden=!$('#awTbl').hidden;awRender()};
 $('#awBgm').onclick=()=>BGM.on=='award'?bgmStop():bgmPlay('award');
 function awStep(){const m=AW.m||scoreBy();if(AW.i<0||AW.i>=AWARDS.length)return;awSave();if(!AW.busy)$('#awPrev').disabled=AW.i<1;const [name]=AWARDS[AW.i];$('#awStep').textContent=`第 ${AW.i+1} 個獎・共 ${AWARDS.length} 個`;$('#awName').textContent=name;
- const w=$('#awWin');if(!AW.shown){w.innerHTML='？？？';w.classList.remove('pop','many');$('#awNext').textContent='揭曉';return}
- const tots=GROUPS.map((g,gi)=>awTot(m,AW.i,gi)),mx=Math.max(...tots),win=GROUPS.filter((g,gi)=>mx>0&&tots[gi]==mx);
- w.innerHTML=win.length?win.map(g=>`<div>${esc(g[0])}<small>${esc(g[1])}</small></div>`).join(''):'還沒有分數';w.classList.toggle('many',win.length>1);w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');
+ const w=$('#awWin');if(!AW.shown){w.innerHTML='？？？';w.classList.remove('pop','many');w.style.fontSize='';$('#awNext').textContent='揭曉';return}
+ const gs=grpList(m),tots=gs.map((g,gi)=>awTot(m,AW.i,gi)),mx=Math.max(...tots),win=gs.filter((g,gi)=>mx>0&&tots[gi]==mx);
+ w.innerHTML=win.length?win.map(g=>`<div>${esc(g[0])}<small>${esc(g[1])}</small></div>`).join(''):'還沒有分數';w.classList.toggle('many',win.length>1);w.style.fontSize=win.length>5?'clamp(20px,2.7vw,42px)':'';w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');
  $('#awNext').textContent=AW.i<AWARDS.length-1?'下一個獎':'頒獎結束'}
-$('#awStart').onclick=()=>{if(!needStaff())return;const m=scoreBy(),miss=JUDGES.length-m.size,b=$('#awStart');
- if(miss&&Date.now()-AW.arm>6000){AW.arm=Date.now();b.textContent=`還有 ${miss} 位沒送出，再按一次開始`;setTimeout(()=>b.textContent='開始頒獎',6000);return}
+$('#awStart').onclick=()=>{if(!needStaff())return;const m=scoreBy(),miss=JUDGES.filter(j=>!m.has(j)||blanks(m.get(j).av.v)).length,b=$('#awStart');
+ if(miss&&Date.now()-AW.arm>6000){AW.arm=Date.now();b.textContent=`還有 ${miss} 位沒打完分數，再按一次開始`;setTimeout(()=>b.textContent='開始頒獎',6000);return}
  AW.arm=0;b.textContent='開始頒獎';AW.m=m;AW.i=0;AW.shown=false;$('#awWait').hidden=true;$('#awShow').hidden=false;awStep();awHold(500)};
 $('#awNext').onclick=()=>{if(AW.busy)return;if(!AW.shown){AW.shown=true;awHold(1300);sfx(['C5','C5','C5','G5','C6'],.09,'square',.1,.1);setTimeout(()=>{if(AW.i<0)return;awStep();sfxEnd(true)},700);return}
  if(AW.i>=AWARDS.length-1){$('#awBack').click();return}AW.i++;AW.shown=false;awStep();awHold(600)};
@@ -2026,15 +2031,25 @@ $('#awBack').onclick=()=>{AW.i=-1;AW.m=null;awSave();$('#awShow').hidden=true;$(
 function jgRender(fresh){const sel=$('#jgWho');if(fresh||!sel.options.length){const cur=store.get('xm-judge','');sel.innerHTML='<option value="">選你的名字</option>'+JUDGES.map(j=>`<option>${esc(j)}</option>`).join('');sel.value=cur;jgForm()}}
 /* what a judge has filled in but not sent is kept on the phone (draft), so leaving the page or reloading loses nothing */
 const JG={draft:store.get('xm-jgdraft',{}),shown:null,wait:null};
-const jgRead=()=>{const v=GROUPS.map(()=>AWARDS.map(()=>0));$('#jgForm').querySelectorAll('select').forEach(s=>v[+s.dataset.g][+s.dataset.a]=+s.value||0);return v};
-function jgForm(){const who=$('#jgWho').value,mine=scoreBy().get(who),v=JG.draft[who]||(mine?mine.av.v:[]);JG.shown=mine?String(mine.id):null;const opt=c=>'<option value="">－</option>'+Array.from({length:10},(_,k)=>`<option${c==k+1?' selected':''}>${k+1}</option>`).join('');
- $('#jgForm').innerHTML=GROUPS.map((g,gi)=>`<div class="jgG"><h3>${esc(g[0])}<small>${esc(g[1])}</small></h3>${AWARDS.map((a,ai)=>`<label class="jgRow"><span>${esc(a[0])}<small>${esc(a[1])}</small></span><select data-g="${gi}" data-a="${ai}" aria-label="${esc(g[0]+a[0])}">${opt((v[gi]||[])[ai])}</select></label>`).join('')}</div>`).join('');
- $('#jgForm').querySelectorAll('select').forEach(s=>s.onchange=()=>{const w=$('#jgWho').value;if(w){JG.draft[w]=jgRead();store.set('xm-jgdraft',JG.draft)}jgStatus()});jgStatus()}
+const jgRead=()=>{const v=Array.from({length:$('#jgForm').children.length},()=>AWARDS.map(()=>0));$('#jgForm').querySelectorAll('select').forEach(s=>v[+s.dataset.g][+s.dataset.a]=+s.value||0);return v};
+const jgMine=who=>{const x=scoreBy().get(who);return JG.draft[who]||(x?x.av.v:[])};
+function jgGrp(g,gi,v){const opt=c=>'<option value="">－</option>'+Array.from({length:10},(_,k)=>`<option${c==k+1?' selected':''}>${k+1}</option>`).join('');
+ return `<div class="jgG"><h3>${esc(g[0])}<small>${esc(g[1])}</small></h3>${AWARDS.map((a,ai)=>`<label class="jgRow"><span>${esc(a[0])}<small>${esc(a[1])}</small></span><select data-g="${gi}" data-a="${ai}" aria-label="${esc(g[0]+a[0])}">${opt((v[gi]||[])[ai])}</select></label>`).join('')}</div>`}
+function jgForm(){const who=$('#jgWho').value,mine=scoreBy().get(who),v=jgMine(who);JG.shown=mine?String(mine.id):null;
+ $('#jgForm').innerHTML=grpList(undefined,v).map((g,gi)=>jgGrp(g,gi,v)).join('');jgStatus();jgBtns()}
+$('#jgForm').onchange=()=>{const w=$('#jgWho').value;if(w){JG.draft[w]=jgRead();store.set('xm-jgdraft',JG.draft)}jgStatus()};
+/* a group added or removed on another phone: only touch the end of the form, so nothing being filled in is disturbed */
+function jgSize(){const f=$('#jgForm'),v=jgMine($('#jgWho').value),gs=grpList(undefined,v);if(!f.children.length)return;while(f.children.length>gs.length)f.removeChild(f.lastElementChild);
+ for(let i=f.children.length;i<gs.length;i++)f.insertAdjacentHTML('beforeend',jgGrp(gs[i],i,v));jgBtns()}
+function jgBtns(){const n=$('#jgForm').children.length;$('#jgAdd').disabled=n>=GRP_MAX;$('#jgDel').hidden=n<=GROUPS.length}
+$('#jgAdd').onclick=()=>{const n=$('#jgForm').children.length;if(n>=GRP_MAX)return;cfg.jgn=n+1;saveCfg();cfgPush(['jgn']);jgSize();jgStatus();toast(`多了${grpList()[n][0]}，其他評審的手機也會出現`);$('#jgForm').lastElementChild.scrollIntoView({block:'center',behavior:'smooth'})};
+$('#jgDel').onclick=()=>{const n=$('#jgForm').children.length;if(n<=GROUPS.length)return;const nm=`第${GRP_NO[n-6]}組`;
+ if(topScored(jgRead())>=n||[...scoreBy().values()].some(x=>topScored(x.av.v)>=n)){toast(`${nm}已經有分數，不能移除`);return}cfg.jgn=n-1;saveCfg();cfgPush(['jgn']);jgSize();jgStatus();toast(`移除${nm}了`)};
 function jgStatus(){const who=$('#jgWho')?.value,el=$('#jgMsg');if(!who){el.textContent='先選你的名字';return}const mine=scoreBy().get(who);el.classList.toggle('jgWarn',!!(JG.draft[who]||(mine&&!mine.up)));
- el.textContent=mine&&!mine.up?(sync.err?'還沒傳到！請先不要關掉這一頁，連上網路會自動再傳':'傳送中…先不要關掉這一頁'):JG.draft[who]?'打好的分數還沒送出，記得按「送出分數」':mine?'大螢幕收到了，改了可以再送一次':'還沒送出'}
+ el.textContent=mine&&!mine.up?(sync.err?'還沒傳到！請先不要關掉這一頁，連上網路會自動再傳':'傳送中…先不要關掉這一頁'):JG.draft[who]?'打好的分數還沒送出，記得按「送出分數」':mine?(blanks(mine.av.v)?`大螢幕收到了，還有 ${blanks(mine.av.v)} 格沒打，補好再送一次`:'大螢幕收到了，改了可以再送一次'):'還沒送出'}
 /* after each sync: show scores that arrived from the cloud (never over something being filled in) and say when a sent row has landed */
 function jgTick(){if(JG.wait&&rawScores().some(x=>x.id==JG.wait&&x.up)){JG.wait=null;toast('分數送到了！')}
- if(!$('#judge').classList.contains('on'))return;const who=$('#jgWho').value,mine=scoreBy().get(who),a=document.activeElement;
+ if(!$('#judge').classList.contains('on'))return;jgSize();const who=$('#jgWho').value,mine=scoreBy().get(who),a=document.activeElement;
  if(who&&!JG.draft[who]&&(mine?String(mine.id):null)!==JG.shown&&!(a&&a.closest&&a.closest('#jgForm')))jgForm();else jgStatus()}
 $('#jgWho').onchange=()=>{store.set('xm-judge',$('#jgWho').value);jgForm()};
 $('#jgSend').onclick=()=>{const who=$('#jgWho').value;if(!who){$('#jgWho').focus();toast('先選你的名字');return}
