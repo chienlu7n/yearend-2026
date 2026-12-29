@@ -2190,6 +2190,9 @@ const PUNC='，。！？、…～,.!?~ ';
    Pacing: a blessing stays up in proportion to its length (short ones move on quickly), scaled so the finale lands on the song's ending. */
 let BYE_SONG='bye.m4a',byeSongOK=null;const SONG_OFF=0,INTRO=12,FIN_LEN=12,SONG_END=131,BYE_GAP=.3;/* bye.m4a is 139.9 s long but silent after about 131 s: the show ends with the music */
 const chDelay=ch=>PUNC.includes(ch)&&ch!=' '?.18:.05;
+/* laptops fetch the whole song as soon as this page is opened, so a slow network cannot hold the music back later */
+let byeBlob=null,byeGet=false;function byePreload(){if(byeGet||TOUCH)return;byeGet=true;fetch(BYE_SONG).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(b.size>1e5)byeBlob=URL.createObjectURL(b)}).catch(()=>{byeGet=false})}
+const byePre=()=>{if(location.hash=='#bye')byePreload()};addEventListener('hashchange',byePre);setTimeout(byePre,300);
 function byeOpen(){if(SA.on)saStop();const list=byeMsgs();
  let tfa=new Map();try{townFolk().forEach(f=>{if(!tfa.has(f.name))tfa.set(f.name,f.a)})}catch(e){}
  const avOf=new Map();list.forEach(m=>{if(!avOf.has(m.who)||m.a)avOf.set(m.who,m.a||avOf.get(m.who)||tfa.get(m.who)||tfa.get(short2(m.who))||randAv())});
@@ -2208,11 +2211,11 @@ function byeOpen(){if(SA.on)saStop();const list=byeMsgs();
   pics:shots.filter(s=>s.url).slice(0,12).map(s=>{const im=new Image();im.src=s.url;return im}),
   stars:Array.from({length:70},()=>({x:Math.random()*480,y:Math.random()*190,p:Math.random()*6.28,a:4+Math.random()*30})),
   snow:Array.from({length:60},()=>({x:Math.random()*480,y:Math.random()*270,v:6+Math.random()*10,p:Math.random()*6.28})),
-  lyr:lrcParse(lrcText()).timed,off:0,looped:0,vol:0,jumpT:-9,tk,conf:[],fw:[],nextFw:0,nar:null,finL:FIN_LEN,last:performance.now(),scroll:0,t0:performance.now(),useAu:true,clock:0,stT:0,stAt:-1});
+  lyr:lrcParse(lrcText()).timed,off:0,looped:0,vol:0,jumpT:-9,tk,conf:[],fw:[],nextFw:0,nar:null,finL:FIN_LEN,last:performance.now(),scroll:0,t0:performance.now(),useAu:true,clock:0,stT:0,stAt:-1,stall:false});
  if(BGM.on)bgmStop();else stopMusic();
- const au=new Audio(BYE_SONG+'#t='+SONG_OFF);BY.au=au;au.volume=0;BY.sil=null;proStart();
+ const au=new Audio(byeBlob||BYE_SONG+'#t='+SONG_OFF);BY.au=au;au.volume=0;BY.sil=null;proStart();
  /* start and pause right away inside the click so the browser lets it play later, after the prologue */
- au.play().then(()=>{if(BY.pro!=null)au.pause()}).catch(()=>{BY.useAu=false;toast('找不到 bye.m4a 或 bye.mp3，先不放音樂')});
+ au.play().then(()=>{if(BY.pro!=null)au.pause()}).catch(()=>{if(au.error){BY.useAu=false;toast('找不到 bye.m4a 或 bye.mp3，先不放音樂')}});
  au.onloadedmetadata=()=>{if(au.currentTime<SONG_OFF-.5)try{au.currentTime=SONG_OFF}catch(e){}};au.onerror=()=>{if(BY.useAu){BY.useAu=false;BY.t0=performance.now()-BY.clock*1000}};
  $('#byeShow').hidden=false;try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}ctx();requestAnimationFrame(byeFrame)}
 function byeClose(){BY.on=false;$('#byeShow').hidden=true;const au=BY.au;if(au){let v=au.volume;const t=setInterval(()=>{v-=.08;if(v<=0){clearInterval(t);au.pause()}else au.volume=v},60)}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
@@ -2262,7 +2265,13 @@ function proSil(){if(BY.sil)return BY.sil;const s=gbCanvas(randAv()),c2=document
 function proStart(){Object.assign(BY,{pro:performance.now(),pi:0,ps:0,pnext:performance.now()+1800,pdone:0,pend:0})}
 /* the song begins: picture and music swell in from here */
 function proFinish(){if(BY.pro==null)return;BY.pro=null;const au=BY.au;BY.t0=performance.now();
- if(au&&BY.useAu){try{au.currentTime=SONG_OFF}catch(e){}au.volume=0;au.play().catch(()=>{BY.useAu=false;BY.t0=performance.now()})}}
+ if(au&&BY.useAu){try{au.currentTime=SONG_OFF}catch(e){}au.volume=0;au.play().catch(()=>{if(BY.au===au&&BY.on)byeStall()})}}
+/* the music is stuck: the film goes on by the clock, and the music joins in at the right place as soon as it can play */
+function byeStall(){const au=BY.au;BY.useAu=false;BY.t0=performance.now()-BY.clock*1000;if(!au||au.error||BY.stall)return;BY.stall=true;BY.stTry=0;toast('音樂載入比較慢，好了會自動接上')}
+function byeRejoin(now){const au=BY.au;if(!au||au.error||BY.clock>SONG_END-3){BY.stall=false;return}
+ if(au.paused){if(now-BY.stTry>1500){BY.stTry=now;au.play().catch(()=>{})}return}
+ if(Math.abs(au.currentTime-BY.clock)>1.2){if(!au.seeking&&now-BY.stTry>1500){BY.stTry=now;try{au.currentTime=BY.clock+.2}catch(e){}}return}
+ if(au.readyState<3||au.seeking)return;BY.stall=false;BY.useAu=true;BY.stT=0;BY.stAt=-1;BY.vol=0}
 function proAdv(){const ln=PRO[BY.pi];if(!ln||BY.pend)return;const n=[...ln].length;if(BY.ps<n){BY.ps=n;BY.pdone=performance.now();return}
  BY.pi++;BY.ps=0;BY.pdone=0;BY.pnext=performance.now()+400;if(BY.pi>=PRO.length)BY.pend=performance.now()}
 function proFrame(now,c){const ln=PRO[BY.pi];
@@ -2308,7 +2317,7 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
  if(BY.pro!=null){proFrame(now,$('#byc').getContext('2d'));requestAnimationFrame(byeFrame);return}
  if(BY.useAu&&BY.au&&BY.au.ended&&BY.looped>=byeLoops()){BY.useAu=false;BY.t0=now-BY.clock*1000}
  /* the music has not moved for 5 s (slow or broken download): carry on with the clock instead of a frozen picture */
- if(BY.useAu&&BY.au){const p=BY.au.currentTime;if(p!==BY.stAt){BY.stAt=p;BY.stT=0}else if((BY.stT+=dt)>5){BY.useAu=false;BY.t0=now-BY.clock*1000;try{BY.au.pause()}catch(e){}}}
+ if(BY.useAu&&BY.au){const p=BY.au.currentTime;if(p!==BY.stAt){BY.stAt=p;BY.stT=0}else if((BY.stT+=dt)>3)byeStall()}else if(BY.stall)byeRejoin(now)
  const au=BY.au;if(BY.useAu&&au&&isFinite(au.duration)&&BY.looped<byeLoops()&&au.currentTime>=au.duration-.3){BY.off+=au.currentTime;BY.looped++;try{au.currentTime=0}catch(e){}au.play().catch(()=>{});BY.jumpT=BY.off-SONG_OFF}
  const T=BY.useAu&&au&&!au.error?Math.max(0,au.currentTime-SONG_OFF+BY.off):(now-BY.t0)/1000;BY.clock=T;
  const nar=BY.nar!=null&&T>=BY.nar,fin=nar,ft=nar?T-BY.nar:0,FL=BY.finL,dark=fin?ease(ft,FL-4,FL-2.5):0;
@@ -2380,7 +2389,7 @@ $('#byeShow').onclick=e=>{if(e.target.closest('.byeHint'))return;byeAdv()};
 addEventListener('keydown',e=>{if(!BY.on)return;if(e.code=='Escape'){byeClose();return}if(['Space','Enter','ArrowRight'].includes(e.code)){e.preventDefault();byeAdv()}
  if(e.code=='KeyS'){if(BY.pro!=null)proFinish();else if(BY.clock<INTRO-2)byeSeek(INTRO-2)}
  if(e.code=='KeyA'){BY.auto=!BY.auto;toast(BY.auto?'自動播放：開':'自動播放：關，按空白鍵換下一句')}if(e.code=='KeyM'){BY.mute=!BY.mute;toast(BY.mute?'講話音效：關':'講話音效：開')}
- if(e.code=='KeyR'&&BY.nar!=null&&BY.clock>=BY.nar){Object.assign(BY,{i:0,shown:0,doneAt:0,next:0,conf:[],fw:[],nar:null,holdI:-1,pile:new Float32Array(240),flakes:[],lyBurst:new Set(),useAu:byeSongOK!==false&&!!BY.au&&!BY.au.error,stT:0,stAt:-1,vol:0});BY.folk.forEach(f=>f.v=0);byeSeek(0)}});
+ if(e.code=='KeyR'&&BY.nar!=null&&BY.clock>=BY.nar){Object.assign(BY,{i:0,shown:0,doneAt:0,next:0,conf:[],fw:[],nar:null,holdI:-1,pile:new Float32Array(240),flakes:[],lyBurst:new Set(),useAu:byeSongOK!==false&&!!BY.au&&!BY.au.error,stT:0,stAt:-1,stall:false,vol:0});BY.folk.forEach(f=>f.v=0);byeSeek(0)}});
 /* ===== background lyrics for the ending: pasted as LRC ([mm:ss.xx]line, times in the original song), or timed here by tapping Space while the song plays */
 const lrcFmt=t=>`[${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(2).padStart(5,'0')}]`;
 function lrcParse(s){const timed=[],plain=[];for(const raw of String(s||'').split(/\r?\n/)){const ts=[...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],txt=raw.replace(/\[[^\]]*\]/g,'').trim();
@@ -2531,7 +2540,7 @@ function bgmFadeOut(){const a=ac,g=BGM.gain,el=BGM.el;clearInterval(BGM.timer);B
 async function bgmPlay(id){const a=ctx();if(!a)return;if(BGM.on==id||BY.on)return;if(SA.on){saStop();renderSongs()}stopMusic();bgmFadeOut();BGM.on=id;renderBgmBar(true);
  const g=a.createGain();g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(1,a.currentTime+.8);g.connect(bgmMaster(a));BGM.gain=g;
  const url=await bgmFolder(id);if(BGM.on!=id||BGM.gain!==g)return;
- if(url){const el=new Audio(url);el.loop=true;el.volume=0;el.__direct=true;BGM.el=el;el.play().then(()=>{if(BGM.el!==el){el.pause();return}bgmRamp(el,bgmVolV(),.8)}).catch(()=>{if(BGM.el===el)toast('這首音樂播不了，請換一首')});return}
+ if(url){const el=new Audio(url);el.loop=true;el.volume=0;el.__direct=true;BGM.el=el;if(id=='end')el.ontimeupdate=()=>{if(el.currentTime>SONG_END&&el.duration>SONG_END+5)el.currentTime=0};el.play().then(()=>{if(BGM.el!==el){el.pause();return}bgmRamp(el,bgmVolV(),.8)}).catch(()=>{if(BGM.el===el)toast('這首音樂播不了，請換一首')});return}
  let file=null;try{file=await idb.get('bgm-'+id)}catch(e){}
  if(BGM.on!=id||BGM.gain!==g)return;
  if(file){const el=new Audio(URL.createObjectURL(file));el.loop=true;a.createMediaElementSource(el).connect(g);BGM.el=el;el.play().catch(()=>toast('這首音樂播不了，請換一首'))}
@@ -2539,7 +2548,7 @@ async function bgmPlay(id){const a=ctx();if(!a)return;if(BGM.on==id||BY.on)retur
 function bgmStop(){bgmFadeOut();BGM.on=null;renderBgmBar()}
 const bgmName=b=>(cfg.bgmN&&cfg.bgmN[b.id])||b.name;
 /* guests on phones or on the shared online site do not get the BGM bar unless staff turn it on for that device in admin */
-const bgmShown=()=>{const v=store.get('xm-bgmbar',null);return v===true||(v!==false&&!SITE.gas&&!TOUCH)};
+const bgmShown=()=>{const v=store.get('xm-bgmbar',null);return v===true||(v!==false&&!TOUCH&&(!SITE.gas||unlocked()))};
 function renderBgmBar(){$('#tmBgm').textContent=BGM.on=='game'?'停止 BGM':'放「遊戲時間」BGM';$('#awBgm').textContent=BGM.on=='award'?'停止 BGM':'放「頒獎」BGM';
  /* while music plays the bar always shows, so it can be stopped */const bar=$('#bgmBar'),show=bgmShown()||!!BGM.on;bar.hidden=!show;document.body.classList.toggle('hasBgm',show);if(!show)return;
  const fold=store.get('xm-bgmfold',false);bar.classList.toggle('fold',fold);$('#bgmFold').setAttribute('aria-expanded',!fold);
@@ -2696,7 +2705,7 @@ $('#gasCode').textContent=GAS;
 let adminOK=false,admBase=null;
 const unlocked=()=>{if(adminOK)return true;try{return sessionStorage.getItem('xm-admin')=='1'}catch(e){return false}};
 function showAdmin(){const u=unlocked();$('#lock').hidden=u;$('#admBody').hidden=!u;if(u){fillAdmin();renderLines();renderBgmAdmin();renderBye()}else setTimeout(()=>$('#pin').focus(),50)}
-$('#lock').onsubmit=e=>{e.preventDefault();if($('#pin').value==cfg.pin){adminOK=true;try{sessionStorage.setItem('xm-admin','1')}catch(e){}$('#pin').value='';if(backTo){const b=backTo;backTo=null;location.hash=b}else showAdmin()}else $('#pinMsg').textContent='密碼不對，再試一次'};
+$('#lock').onsubmit=e=>{e.preventDefault();if($('#pin').value==cfg.pin){adminOK=true;try{sessionStorage.setItem('xm-admin','1')}catch(e){}$('#pin').value='';renderBgmBar();if(backTo){const b=backTo;backTo=null;location.hash=b}else showAdmin()}else $('#pinMsg').textContent='密碼不對，再試一次'};
 $('#a_logout').onclick=()=>{adminOK=false;try{sessionStorage.removeItem('xm-admin')}catch(e){}showAdmin()};
 const checks=(id,list,on,nm)=>{$(id).innerHTML=list.map(([v,t])=>`<label><input type="checkbox" name="${nm}" value="${v}" ${on.includes(v)?'checked':''}> ${esc(t)}</label>`).join('')};
 function fillAdmin(){['t1','t2','date','place'].forEach(k=>$('#a_'+k).value=cfg[k]);$('#a_schools').value=cfg.schools.join('，');$('#a_groups').value=(cfg.groups||[]).join('，');
