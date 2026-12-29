@@ -1359,6 +1359,11 @@ function gbCrop(cv,a,[x,y,w,h],hold=false){const c=cv.getContext('2d');c.clearRe
 let chars=(store.get('xm-gb',[])||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name).slice(0,10),a:fixGB(x.a)})),curId=store.get('xm-gbcur',null),mkA=null,mkCat='dough',mkEdit=null;
 const curChar=()=>chars.find(x=>x.id==curId)||null;
 let mkBack=null;
+/* this phone keeps one gingerbread per person: the first in the list wins (the newest), or the one just saved */
+function charsUniq(first){if(first)chars=[...chars.filter(c=>c.id==first),...chars.filter(c=>c.id!=first)];const cur=chars.find(c=>c.id==curId),seen=new Set();chars=chars.filter(c=>{const n=short2(c.name);return seen.has(n)?false:seen.add(n)});
+ if(cur&&!chars.some(c=>c.id==curId))curId=chars.find(c=>short2(c.name)==short2(cur.name)).id}
+/* personal ranking: everyone once, with their best round and their latest look; the score rows themselves are untouched */
+function bestOf(rows){const look=new Map(townFolk().map(f=>[f.name,f.a])),seen=new Set();return [...rows].sort((a,b)=>(+b.p||0)-(+a.p||0)).filter(x=>{const n=short2(x.n);return seen.has(n)?false:seen.add(n)}).map(x=>({...x,av:look.get(short2(x.n))||x.av}))}
 const short2=n=>{n=String(n).trim();return /^[\u3400-\u9fff]{3,}$/.test(n)?n.slice(-2):n};
 const castNames=()=>[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];
 function mkNames(cur){const ns=castNames();if(cur&&!ns.includes(cur))ns.push(cur);
@@ -1381,7 +1386,7 @@ $('#mkRand').onclick=()=>{mkA=randAv();renderMk()};
 $('#mkCancel').onclick=mkDone;
 let mkT=0;$('#mkSave').onclick=()=>{if(Date.now()-mkT<1000)return;const name=$('#mkName').value.trim().slice(0,10);if(!name){$('#mkName').focus();toast('先選你的名字！');return}
  mkT=Date.now();const ch0=mkEdit&&chars.find(x=>x.id==mkEdit);if(ch0){ch0.name=name;ch0.a=mkA}else{mkEdit=null;curId=Date.now().toString(36);chars.unshift({id:curId,name,a:mkA})}
- chars=chars.slice(0,30);store.set('xm-gb',chars);store.set('xm-gbcur',curId);
+ charsUniq(mkEdit||curId);chars=chars.slice(0,30);store.set('xm-gb',chars);store.set('xm-gbcur',curId);
  // tell the other computers about this gingerbread too (a 0-point row, shown only in the gingerbread village)
  {const id=mkEdit||curId,vs=store.get('xm-vs',[]);vs.push({id:`gb_${DEV}_${id}_${Date.now().toString(36)}`,g:'gb',n:name,s:'',p:0,av:mkA,t:Date.now()});store.set('xm-vs',vs);pushScores()}mkDone();renderMe();toast(`${name} 準備好了！`)};
 function renderMe(){const ch=curChar(),c=$('#meAv').getContext('2d');c.clearRect(0,0,200,260);
@@ -1579,7 +1584,7 @@ function cfgPull(){if(!remote||localScores().some(x=>x.g=='cfg'&&!x.up))return;l
  if(location.hash=='#admin'&&unlocked()&&!Object.keys(admDiff()).length){fillAdmin();renderBgmAdmin()}}
 /* another tab of this browser changed something */
 addEventListener('storage',e=>{if(e.key=='xm-cfg'&&e.newValue){Object.assign(cfg,store.get('xm-cfg',{}));cfgVer++;applyCfg();renderBgmBar()}
- else if(e.key=='xm-gb'){chars=(store.get('xm-gb',[])||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),a:fixGB(x.a)}));renderMe()}});
+ else if(e.key=='xm-gb'){chars=(store.get('xm-gb',[])||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),a:fixGB(x.a)}));charsUniq();renderMe()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncOn())pushScores()});addEventListener('online',()=>pushScores());
 function syncMsg(){let t='';if(syncOn()){if(sync.err)t=sync.err;else if(remote){const d=new Date(remote.at),n=new Set(remote.rows.map(r=>r.d)).size;t=`已合併 ${n} 台電腦的分數・${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 更新`}else t='連線中…'}
  document.querySelectorAll('.syncMsg').forEach(el=>{el.textContent=t;el.hidden=!t;el.classList.toggle('bad',!!sync.err)});const a=$('#a_syncMsg');if(a)a.textContent=syncOn()?t:'要先選「直接傳 Google 雲端」並填好網址才會合併'}
@@ -1588,7 +1593,7 @@ setInterval(()=>{if(syncOn()&&!document.hidden&&!sync.busy)pushScores()},matchMe
 const teamTot=()=>{const all=allScores();return teams().map(s=>({s,p:all.filter(x=>x.s==s).reduce((a,b)=>a+(+b.p||0),0)}))};
 function renderLB(){const all=allScores(),lb=all.filter(x=>x.g=='catch'),tot=teamTot().map(x=>x.p),mx=Math.max(1,...tot);
  $('#bars').innerHTML=$('#vBars').innerHTML=teams().map((s,i)=>`<div class="bar"><span>${esc(s)}</span><i style="width:${tot[i]/mx*100}%;background:${teamCol(s)}"></i><span>${tot[i]}</span></div>`).join('');
- const top=[...lb].sort((a,b)=>b.p-a.p).slice(0,8);$('#top').innerHTML=top.length?top.map(x=>`<li><span class="who"><canvas width="80" height="80"></canvas>${esc(x.n)}（${esc(x.s)}）</span><span>${+x.p||0}</span></li>`).join(''):'<li class="small">還沒有人玩，搶頭香！</li>';
+ const top=bestOf(lb).slice(0,8);$('#top').innerHTML=top.length?top.map(x=>`<li><span class="who"><canvas width="80" height="80"></canvas>${esc(x.n)}（${esc(x.s)}）</span><span>${+x.p||0}</span></li>`).join(''):'<li class="small">還沒有人玩，搶頭香！</li>';
  $('#top').querySelectorAll('canvas').forEach((cv,i)=>{if(isGB(top[i].av))gbCrop(cv,fixGB(top[i].av),HEADC);else paint(cv,'star')});
  syncMsg();if($('#board').classList.contains('on'))renderBoard()}
 
@@ -2588,7 +2593,7 @@ function renderBoard(){if(!$('#board').classList.contains('on'))return;$('#bdT1'
   const k=order.indexOf(x);el.style.top=k*rowH+'px';el.classList.toggle('first',k==0&&x.p>0);el.querySelector('.rk').textContent=`#${order.findIndex(y=>y.p==x.p)+1}`;el.querySelector('.nm').textContent=x.s;
   const i=el.querySelector('i');i.style.background=teamCol(x.s);i.style.width=Math.max(1,x.p/mx*100)+'%';el.querySelector('.sc').textContent=x.p});
  box.querySelectorAll('.bdRow').forEach(el=>{if(!tt.some(x=>x.s==el.dataset.s))el.remove()});
- const all=allScores(),top=all.filter(x=>x.g=='catch').sort((a,b)=>b.p-a.p).slice(0,5);
+ const all=allScores(),top=bestOf(all.filter(x=>x.g=='catch')).slice(0,5);
  $('#bdTop').innerHTML=top.length?top.map((x,k)=>`<li><span>${k+1}</span><canvas width="80" height="80"></canvas><span>${esc(x.n)}（${esc(x.s)}）</span><b>${+x.p||0}</b></li>`).join(''):'<li style="display:block">還沒有人玩</li>';
  $('#bdTop').querySelectorAll('canvas').forEach((cv,i)=>{if(isGB(top[i].av))gbCrop(cv,fixGB(top[i].av),HEADC);else paint(cv,'star')});
  const recent=[...all].filter(x=>LB_G.has(x.g)).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
@@ -2767,7 +2772,7 @@ $('#a_import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   if(f.big){c.fillStyle='#8fb0c0';c.fillRect(x-1,y,3,1);c.fillRect(x,y-1,1,3);c.fillStyle='#fff';c.fillRect(x,y,1,1)}else{c.fillStyle='#9dbac8';c.fillRect(x,y,1,1)}}}
  function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;for(const f of flakes){f.y+=f.v*dt*(f.big?1.2:1);f.sw+=dt*1.3;if(f.y>H+2){Object.assign(f,make(-2))}}draw();requestAnimationFrame(tick)}
  addEventListener('resize',size);size();if(!still)requestAnimationFrame(tick)})();
-$('#cd').value=cfg.cd;renderGal();renderHist();applyCfg();resetPull();renderMe();route();loadDir();pushScores();renderBgmBar();G.px=GW/2;drawGame();pixFontP.then(()=>{for(const k in spriteCache)delete spriteCache[k];if(!G.run)drawGame();try{drawWheel()}catch(e){}if(!V.run)vsIdle()});
+charsUniq();$('#cd').value=cfg.cd;renderGal();renderHist();applyCfg();resetPull();renderMe();route();loadDir();pushScores();renderBgmBar();G.px=GW/2;drawGame();pixFontP.then(()=>{for(const k in spriteCache)delete spriteCache[k];if(!G.run)drawGame();try{drawWheel()}catch(e){}if(!V.run)vsIdle()});
 pixFontP.then(()=>{for(const k in layerCache)delete layerCache[k]});
 document.fonts?.ready.then(()=>{for(const k in spriteCache)delete spriteCache[k];for(const k in layerCache)delete layerCache[k];paint($('#tray').querySelector('[data-k=bubble] canvas'),'bubble');drawWheel();drawGame()});
 }
