@@ -592,7 +592,10 @@ footer a{color:var(--ink)}
   <b>工作人員：自動播放</b>
   <div class="row"><button class="big" type="button" data-torn="pink" id="songAuto">開始自動播放</button><button type="button" data-torn="paper" id="songSkip">跳過這首</button><span id="songNow"></span></div>
   <div class="songPlayer" id="songPlayer" hidden><div id="ytBox"></div></div>
-  <div class="small">只要用一台電腦播。放完一首會自動標成「播過了」、接著播下一首，大家新點的歌也會自動排進來。用登入你 YouTube 會員帳號的瀏覽器播，比較不會有廣告。</div>
+  <div class="small">只要用一台電腦播。放完一首會自動標成「播過了」、接著播下一首，大家新點的歌也會自動排進來。</div>
+  <div class="small" style="margin-top:10px"><b>用自己的 YouTube 會員帳號</b>：用 Chrome（不要用無痕視窗），先到 <a href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube</a> 登入，再回來重新整理這一頁，按「開始自動播放」。</div>
+  <div class="small jgWarn" id="songBrow" hidden>這個瀏覽器會擋住帳號，在這裡播可能還是有廣告。請改用 Chrome，或按下面的按鈕到 YouTube 網站播。</div>
+  <div class="row" style="margin-top:8px"><button type="button" data-torn="paper" id="songYt">還是有廣告？改到 YouTube 網站播</button><button type="button" data-torn="yel" id="songYtDone" hidden></button></div>
  </div>
  <ol class="songList" id="songList"></ol>
 </section>
@@ -1910,10 +1913,10 @@ function renderSongs(fresh){const el=$('#songList');if(!el)return;
  if(fresh||!$('#songWho').options.length){const cur=$('#songWho').value||curChar()?.name||'';const ns=castNames();if(cur&&!ns.includes(cur))ns.push(cur);
   $('#songWho').innerHTML='<option value="">你的名字</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#songWho').value=cur}
  const L=songs(),staff=unlocked();$('#songStaff').hidden=!staff;
-  el.innerHTML=L.length?L.map((x,i)=>`<li class="${x.done?'done':''}${SA.cur&&SA.cur.id==x.id?' playing':''}"><span class="no">${i+1}</span><span class="ti">${esc(x.title)}${x.yt?' ▶':''}</span><span class="who">${esc(x.who)} 點的</span><span class="st">${SA.cur&&SA.cur.id==x.id?'正在播':x.done?'播過了':x.yt?'排隊中':'沒有連結'}</span>${staff?`<span class="row">${x.yt?`<button type="button" data-torn="yel" data-play="${esc(x.id)}">現在播</button>`:`<a class="btn small" data-torn="paper" href="${esc(songUrl(x))}" target="_blank" rel="noopener">搜尋</a>`}${x.done?'':`<button type="button" data-torn="paper" data-done="${esc(x.id)}">播過了</button>`}<button type="button" data-torn="paper" data-del="${esc(x.id)}">刪除</button></span>`:''}</li>`).join(''):'<li class="small">還沒有人點歌，第一首給你點！</li>';
+  el.innerHTML=L.length?L.map((x,i)=>`<li class="${x.done?'done':''}${SA.cur&&SA.cur.id==x.id?' playing':''}"><span class="no">${i+1}</span><span class="ti">${staff&&x.yt?`<a href="${esc(songUrl(x))}" target="_blank" rel="noopener" title="到 YouTube 網站開這首">${esc(x.title)} ▶</a>`:esc(x.title)+(x.yt?' ▶':'')}</span><span class="who">${esc(x.who)} 點的</span><span class="st">${SA.cur&&SA.cur.id==x.id?'正在播':x.done?'播過了':x.yt?'排隊中':'沒有連結'}</span>${staff?`<span class="row">${x.yt?`<button type="button" data-torn="yel" data-play="${esc(x.id)}">現在播</button>`:`<a class="btn small" data-torn="paper" href="${esc(songUrl(x))}" target="_blank" rel="noopener">搜尋</a>`}${x.done?'':`<button type="button" data-torn="paper" data-done="${esc(x.id)}">播過了</button>`}<button type="button" data-torn="paper" data-del="${esc(x.id)}">刪除</button></span>`:''}</li>`).join(''):'<li class="small">還沒有人點歌，第一首給你點！</li>';
  torn(el);
  el.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const x=L.find(s=>s.id==b.dataset.play);if(x)saStart(x)});
- if(SA.on&&!SA.cur&&SA.ready)saNext();
+ if(SA.on&&!SA.cur&&SA.ready)saNext();ytBatchUI();
  el.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{addRow({g:'songdone',n:b.dataset.done});renderSongs()});
  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('刪除這首點歌？')){addRow({g:'hide',n:b.dataset.del});renderSongs();toast('已刪除')}})}
 $('#songF').onsubmit=async e=>{e.preventDefault();const who=$('#songWho').value,u=$('#songU').value.trim(),yt=ytId(u);let title=$('#songT').value.replace(/\s+/g,' ').trim();
@@ -1934,6 +1937,13 @@ function saPlay(x){SA.cur=x;SA.p.loadVideoById(x.yt);$('#songNow').textContent=`
 function saNext(){if(!SA.on||!SA.ready)return;const x=songs().find(s=>!s.done&&s.yt);if(!x){SA.cur=null;try{SA.p.stopVideo()}catch(e){}$('#songNow').textContent='都播完了，等大家點新的歌';return}saPlay(x)}
 function saDone(){const x=SA.cur;SA.cur=null;if(x)addRow({g:'songdone',n:x.id});renderSongs()}
 $('#songAuto').onclick=()=>{if(SA.on){saStop();renderSongs();return}saStart()};
+/* plan B for staff: hand the waiting songs to the YouTube site itself, where the signed-in account always counts. YouTube cannot tell us what has played, so staff mark the batch */
+let ytBatch=ses.get('xm-ytbatch',[]);
+{const u=navigator.userAgent;$('#songBrow').hidden=!(/Firefox\//.test(u)||(/Safari\//.test(u)&&!/Chrom(e|ium)\/|CriOS|Edg/.test(u)))}
+function ytBatchUI(){const L=songs().filter(s=>!s.done&&ytBatch.includes(s.id)),b=$('#songYtDone');b.hidden=!L.length;b.textContent=`這 ${L.length} 首都播完了`}
+$('#songYt').onclick=()=>{const L=songs().filter(s=>!s.done&&s.yt).slice(0,50);if(!L.length){toast('現在沒有排隊中的歌');return}if(SA.on){saStop();renderSongs()}try{bgmStop();stopMusic()}catch(e){}
+ window.open(L.length==1?songUrl(L[0]):'https://www.youtube.com/watch_videos?video_ids='+L.map(x=>x.yt).join(','),'_blank','noopener');ytBatch=L.map(x=>x.id);ses.set('xm-ytbatch',ytBatch);ytBatchUI();toast(`${L.length} 首歌交給 YouTube 了`)};
+$('#songYtDone').onclick=()=>{songs().filter(s=>!s.done&&ytBatch.includes(s.id)).forEach(s=>addRow({g:'songdone',n:s.id}));ytBatch=[];ses.set('xm-ytbatch',ytBatch);renderSongs();ytBatchUI()};
 $('#songSkip').onclick=()=>{if(SA.on&&SA.cur)saDone()};
 /* ===== 程序 (big screen): schedule with now/next, contest intro, countdown, judging and award reveal, title cards, blessing cards ===== */
 const FLOW=[['19:00','20:00','前置準備','場地佈置、道具及材料準備','全體工作人員',''],['20:00','20:30','自由入場','領取名牌、繳交禮物、自由用餐及聊天','全體人員','title'],
