@@ -2188,9 +2188,8 @@ const PUNC='，。！？、…～,.!?~ ';
 /* The whole song plays once, from 0:00. Everyone fades in over the first 16 s, then the blessings start.
    Show order: intro (everyone fades in) → everyone's lines → narration with candles and today's photos → 新年快樂 with fireworks → fade to black, thank-you card.
    Pacing: a blessing stays up in proportion to its length (short ones move on quickly), scaled so the finale lands on the song's ending. */
-let BYE_SONG='bye.m4a',byeSongOK=null;const SONG_OFF=0,INTRO=12,FIN_LEN=16,NAR_TGT=6.5,BYE_GAP=.3;
+let BYE_SONG='bye.m4a',byeSongOK=null;const SONG_OFF=0,INTRO=12,FIN_LEN=12,SONG_END=131,BYE_GAP=.3;/* bye.m4a is 139.9 s long but silent after about 131 s: the show ends with the music */
 const chDelay=ch=>PUNC.includes(ch)&&ch!=' '?.18:.05;
-const NAR=['2026 就快要結束了','謝謝這一年，有大家在身邊','一起笑過、一起累過，也一起長大了','2027，也請多多指教'];
 function byeOpen(){if(SA.on)saStop();const list=byeMsgs();
  let tfa=new Map();try{townFolk().forEach(f=>{if(!tfa.has(f.name))tfa.set(f.name,f.a)})}catch(e){}
  const avOf=new Map();list.forEach(m=>{if(!avOf.has(m.who)||m.a)avOf.set(m.who,m.a||avOf.get(m.who)||tfa.get(m.who)||tfa.get(short2(m.who))||randAv())});
@@ -2201,15 +2200,15 @@ function byeOpen(){if(SA.on)saStop();const list=byeMsgs();
   :[...people.slice(0,24),...extra].slice(0,Math.max(16,Math.min(24,people.length))),N=folk.length,two=N>8,n1=two?Math.ceil(N/2):N;
  const L=document.createElement('canvas');L.width=480;L.height=270;
  const mc=$('#byc').getContext('2d');const script=[];list.forEach((m,pi)=>{const pgs=byePages(mc,m.txt);pgs.forEach((lines,k)=>{const txt=lines.join(''),cs=[...txt];script.push({...m,txt,lines:lines.map(l=>[...l]),pi,pg:k,pgs:pgs.length,ty:cs.reduce((a,ch)=>a+chDelay(ch),0),w:.4+cs.length*.06})})});
- /* plan for one song: typing gets at most 60% of the time; every page is on screen at least ~2.3 s; the narration gets what is left (0 to 26 s) */
- const base=139.9-SONG_OFF-INTRO-FIN_LEN,tyT=script.reduce((a,p)=>a+p.ty,0),gapT=script.length*BYE_GAP,wT=script.reduce((a,p)=>a+p.w,0),tk=Math.min(1,Math.max(.4,(base*.6-gapT)/Math.max(1,tyT)));
- Object.assign(BY,{on:true,script,star:byeStar(),cuAll:store.get('xm-cuall',true)!==false,cuWho:null,cuPrev:null,cuT:-1e9,starA:0,holdI:-1,lyA:1,scene:byeScene(),pile:new Float32Array(240),flakes:[],lyBurst:new Set(),people:list.length,narL:NAR,i:0,shown:0,next:0,doneAt:0,auto:true,mute:false,L,lc:L.getContext('2d'),n:people.length,names:people.map(p=>p.name),
+ /* plan for one song: typing gets at most 60% of the time; every page is on screen at least ~2.3 s; the finale starts right after the last page */
+ const base=SONG_END-SONG_OFF-INTRO-FIN_LEN,tyT=script.reduce((a,p)=>a+p.ty,0),gapT=script.length*BYE_GAP,wT=script.reduce((a,p)=>a+p.w,0),tk=Math.min(1,Math.max(.4,(base*.6-gapT)/Math.max(1,tyT)));
+ Object.assign(BY,{on:true,script,star:byeStar(),cuAll:store.get('xm-cuall',true)!==false,cuWho:null,cuPrev:null,cuT:-1e9,starA:0,holdI:-1,lyA:1,scene:byeScene(),pile:new Float32Array(240),flakes:[],lyBurst:new Set(),people:list.length,i:0,shown:0,next:0,doneAt:0,auto:true,mute:false,L,lc:L.getContext('2d'),n:people.length,names:people.map(p=>p.name),
   folk:folk.map((f,k)=>{const back=two&&k<n1,row=back?k:two?k-n1:k,cnt=back||!two?n1:N-n1,gap=440/cnt;
-   return{name:f.name,k,v:0,spr:gbCanvas(f.a),x:20+gap*(row+.5)+(two&&!back?gap/4:0),base:two?(back?92:160):160,back,appear:2+k*(8/Math.max(1,N-1||1)),ph:Math.random()*6.28,hop:0,lit:k*.45}}),
+   return{name:f.name,k,v:0,spr:gbCanvas(f.a),x:20+gap*(row+.5)+(two&&!back?gap/4:0),base:two?(back?92:160):160,back,appear:2+k*(8/Math.max(1,N-1||1)),ph:Math.random()*6.28,hop:0,lit:k*.1}}),
   pics:shots.filter(s=>s.url).slice(0,12).map(s=>{const im=new Image();im.src=s.url;return im}),
   stars:Array.from({length:70},()=>({x:Math.random()*480,y:Math.random()*190,p:Math.random()*6.28,a:4+Math.random()*30})),
   snow:Array.from({length:60},()=>({x:Math.random()*480,y:Math.random()*270,v:6+Math.random()*10,p:Math.random()*6.28})),
-  lyr:lrcParse(lrcText()).timed,off:0,looped:0,vol:0,jumpT:-9,tk,narRes:Math.max(14,Math.min(26,base-tyT*tk-gapT-script.reduce((a,p)=>a+Math.max(byeMin(p,tk),p.w),0))),conf:[],fw:[],nextFw:0,nar:null,per:NAR_TGT,narShown:-1,narIdx:-1,last:performance.now(),scroll:0,t0:performance.now(),useAu:true,clock:0,stT:0,stAt:-1});
+  lyr:lrcParse(lrcText()).timed,off:0,looped:0,vol:0,jumpT:-9,tk,conf:[],fw:[],nextFw:0,nar:null,finL:FIN_LEN,last:performance.now(),scroll:0,t0:performance.now(),useAu:true,clock:0,stT:0,stAt:-1});
  if(BGM.on)bgmStop();else stopMusic();
  const au=new Audio(BYE_SONG+'#t='+SONG_OFF);BY.au=au;au.volume=0;BY.sil=null;proStart();
  /* start and pause right away inside the click so the browser lets it play later, after the prologue */
@@ -2219,20 +2218,20 @@ function byeOpen(){if(SA.on)saStop();const list=byeMsgs();
 function byeClose(){BY.on=false;$('#byeShow').hidden=true;const au=BY.au;if(au){let v=au.volume;const t=setInterval(()=>{v-=.08;if(v<=0){clearInterval(t);au.pause()}else au.volume=v},60)}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 function byeSeek(s){BY.off=0;BY.looped=0;if(BY.useAu&&BY.au){try{BY.au.currentTime=s+SONG_OFF;BY.au.play().catch(()=>{})}catch(e){}}else BY.t0=performance.now()-s*1000;BY.clock=s}
 /* one song only (the repeat code below stays off) */
-const byeFull=()=>{const au=BY.au;return BY.useAu&&au&&isFinite(au.duration)?au.duration:139.9},byeSong=()=>byeFull()-SONG_OFF;
+const byeFull=()=>{const au=BY.au;return BY.useAu&&au&&isFinite(au.duration)?Math.min(au.duration,SONG_END):SONG_END},byeSong=()=>byeFull()-SONG_OFF;
 const byeLoops=()=>0;
 const byeDur=()=>byeSong()+byeLoops()*byeFull();
 /* seconds a finished page stays up: its weight times a scale, but never so short that the page is on screen under ~2.3 s;
    the scale is solved (bisection) so the pages left fit the time before the narration and finale. Worked out once per page. */
 const byeMin=(p,tk)=>Math.max(.9,2.05-p.ty*tk);
 function byeHold(){const i=BY.i,p=BY.script[i];if(!p)return 1;if(BY.holdI===i)return BY.holdV;const rest=BY.script.slice(i);let ty=0;rest.forEach((q,j)=>{if(j)ty+=q.ty*BY.tk});
- const R=byeDur()-FIN_LEN-BY.narRes-BY.clock-ty-rest.length*BYE_GAP;let lo=0,hi=1;/* never stretch a page past its own weight: spare time goes to the everyone-together ending */
+ const R=byeDur()-FIN_LEN-1.3-BY.clock-ty-rest.length*BYE_GAP;let lo=0,hi=2.5;
  for(let k=0;k<24;k++){const s=(lo+hi)/2,sum=rest.reduce((a,q)=>a+Math.max(byeMin(q,BY.tk),q.w*s),0);if(sum>R)hi=s;else lo=s}
  BY.holdI=i;BY.holdV=Math.max(byeMin(p,BY.tk),p.w*lo);return BY.holdV}
 function byeAdv(){if(BY.on&&BY.pro!=null){proAdv();return}if(!BY.on||BY.clock<INTRO||BY.nar!=null)return;const ln=BY.script[BY.i];if(!ln)return;const len=[...ln.txt].length;if(BY.shown<len){BY.shown=len;BY.doneAt=BY.clock;return}
  BY.i++;BY.shown=0;BY.doneAt=0;BY.next=BY.clock+BYE_GAP;if(BY.i>=BY.script.length)byeToNar()}
-/* after the last blessing: the narration gets what is left of the song (at least 3.1 s a line); lines that do not fit are dropped from the front */
-function byeToNar(){BY.nar=BY.clock+1.2;const room=byeDur()-FIN_LEN-BY.nar,n=Math.max(0,Math.min(NAR.length,Math.floor((room+.05)/3.1)));BY.narL=NAR.slice(NAR.length-n);BY.per=n?Math.max(3.1,room/n):0}
+/* after the last blessing: everyone comes on for the finale, which always ends together with the music */
+function byeToNar(){BY.nar=BY.clock+1.2;BY.finL=Math.max(8,byeDur()-BY.nar)}
 /* talking sound: a short buzzy blip shaped like a voice (square wave through a vowel-ish band filter); each speaker has their own pitch, each character a small step */
 function vblip(who,ch,soft){if(BY.mute)return;const a=ctx();if(!a)return;const t=a.currentTime,code=ch.codePointAt(0),base=soft?240:300+hashS(who)%260,f=base*(1+((code%9)-4)*.045);
  const o=a.createOscillator(),bp=a.createBiquadFilter(),g=a.createGain();o.type=soft?'triangle':'square';o.frequency.setValueAtTime(f*1.12,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);
@@ -2312,7 +2311,7 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
  if(BY.useAu&&BY.au){const p=BY.au.currentTime;if(p!==BY.stAt){BY.stAt=p;BY.stT=0}else if((BY.stT+=dt)>5){BY.useAu=false;BY.t0=now-BY.clock*1000;try{BY.au.pause()}catch(e){}}}
  const au=BY.au;if(BY.useAu&&au&&isFinite(au.duration)&&BY.looped<byeLoops()&&au.currentTime>=au.duration-.3){BY.off+=au.currentTime;BY.looped++;try{au.currentTime=0}catch(e){}au.play().catch(()=>{});BY.jumpT=BY.off-SONG_OFF}
  const T=BY.useAu&&au&&!au.error?Math.max(0,au.currentTime-SONG_OFF+BY.off):(now-BY.t0)/1000;BY.clock=T;
- const nar=BY.nar!=null&&T>=BY.nar,fin0=BY.nar!=null?BY.nar+BY.narL.length*BY.per:Infinity,fin=T>=fin0,ft=T-fin0,dark=fin?ease(ft,FIN_LEN-9,FIN_LEN-6):0;
+ const nar=BY.nar!=null&&T>=BY.nar,fin=nar,ft=nar?T-BY.nar:0,FL=BY.finL,dark=fin?ease(ft,FL-4,FL-2.5):0;
  if(T>=INTRO&&BY.nar==null&&BY.i>=BY.script.length)byeToNar();
  const ln=T>=INTRO&&BY.nar==null?BY.script[BY.i]:null;
  /* music sits a little lower while people talk so the voices come through */
@@ -2320,10 +2319,6 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
   /* fade out just before going back, fade in after */const end=BY.looped<byeLoops()&&isFinite(au.duration)?1-ease(au.currentTime,au.duration-2.5,au.duration-.4):1;au.volume=BY.vol*end*(.15+.85*ease(T,BY.jumpT,BY.jumpT+2.5))}
  if(ln){const ch=[...ln.txt];if(BY.shown==0&&!BY.next)BY.next=T;let blip=false;while(BY.shown<ch.length&&T>=BY.next){const c=ch[BY.shown++];if(!PUNC.includes(c)&&!blip){blip=true;vblip(ln.who,c);for(const f of BY.folk)if(f.name==ln.who)f.hop=1}BY.next+=chDelay(c)*BY.tk;if(BY.shown==ch.length)BY.doneAt=T}
   if(BY.doneAt&&BY.auto&&T-BY.doneAt>byeHold())byeAdv()}
- /* narration line timing */
- let nl=null;if(nar&&!fin){const k=Math.floor((T-BY.nar)/BY.per),ls=BY.nar+k*BY.per,txt=[...BY.narL[k]],shown=Math.min(txt.length,Math.floor((T-ls-.4)/.13)+1);
-  if(k!=BY.narIdx){BY.narIdx=k;BY.narShown=0}if(shown>BY.narShown){const c=txt[shown-1];if(c&&!PUNC.includes(c))vblip('n',c,true);BY.narShown=shown}
-  nl={txt,shown:Math.max(0,shown),a:ease(T,ls,ls+.5)*(1-ease(T,ls+BY.per-.9,ls+BY.per-.1))}}
  const l=BY.lc,c=$('#byc').getContext('2d');l.imageSmoothingEnabled=false;
  l.fillStyle='#000';l.fillRect(0,0,480,270);
  const sky=ease(T,1,9);for(const s of BY.stars){const a=sky*ease(T,s.a*.17,s.a*.17+3)*(.45+.55*Math.max(0,Math.sin(now/600+s.p)));if(a<=0)continue;l.globalAlpha=a;l.fillStyle='#fff3c8';l.fillRect(Math.round(s.x),Math.round(s.y),1,1)}
@@ -2332,26 +2327,26 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
  /* background layer out, lyrics on top of it, then the front layer is drawn on a cleared canvas */
  c.imageSmoothingEnabled=false;c.drawImage(BY.L,0,0,960,540);byeGlow(c,now,scA);l.clearRect(0,0,480,270);
  /* fireworks in the finale */
- if(fin&&ft<FIN_LEN-8&&T>=BY.nextFw){BY.nextFw=T+.55+Math.random()*.6;const x=60+Math.random()*360,y=30+Math.random()*70,col=[RED,YEL,GRN,BLUE,'#ff9bd2','#fff'][Math.floor(Math.random()*6)];
+ if(fin&&ft<FL-4&&T>=BY.nextFw){BY.nextFw=T+.55+Math.random()*.6;const x=60+Math.random()*360,y=30+Math.random()*70,col=[RED,YEL,GRN,BLUE,'#ff9bd2','#fff'][Math.floor(Math.random()*6)];
   for(let k=0;k<34;k++){const an=k/34*6.283,sp=30+Math.random()*28;BY.fw.push({x,y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,life:1.4+Math.random()*.5,c:col})}pop()}
  BY.fw=BY.fw.filter(p=>(p.x+=p.vx*dt,p.y+=p.vy*dt,p.vy+=26*dt,p.vx*=.985,p.life-=dt,p.life>0));for(const p of BY.fw){l.globalAlpha=Math.min(1,p.life);l.fillStyle=p.c;l.fillRect(Math.round(p.x),Math.round(p.y),1,1)}l.globalAlpha=1;
- /* everyone: fade in, sway with candles once the narration starts, jump in the finale */
+ /* everyone: fade in, sway with candles and jump in the finale */
  const order=[...BY.folk].sort((a,b)=>a.back==b.back?0:a.back?-1:1);
  for(const f of order){if(BY.nar!=null&&T>=BY.nar)f.v=Math.max(f.v||0,ease(T,BY.nar+f.k*.07,BY.nar+f.k*.07+1.6));else f.v=ln&&f.name==ln.who?Math.min(1,(f.v||0)+dt/.5):Math.max(0,(f.v||0)-dt/1.8);const a=f.v;if(a<=0)continue;f.hop=Math.max(0,f.hop-dt*6);
-  const speaking=ln&&f.name==ln.who,cheer=fin&&ft<FIN_LEN-9?Math.abs(Math.sin(now/170+f.ph))*10:0,rise=(1-a)*6,sway=nar?Math.round(Math.sin(now/900+f.ph)*2):0,j=Math.round(f.hop*5+cheer+Math.max(0,Math.sin(now/700+f.ph))*1.5+rise);
+  const speaking=ln&&f.name==ln.who,cheer=fin&&ft<FL-4?Math.abs(Math.sin(now/170+f.ph))*10:0,rise=(1-a)*6,sway=nar?Math.round(Math.sin(now/900+f.ph)*2):0,j=Math.round(f.hop*5+cheer+Math.max(0,Math.sin(now/700+f.ph))*1.5+rise);
   l.globalAlpha=a*(1-.45*(BY.lyVis||0))*(f.name==BY.cuWho?1-(BY.starA||0):1);l.fillStyle='rgba(255,255,255,.08)';l.fillRect(Math.round(f.x-13),f.base,26,2);l.drawImage(f.spr,Math.round(f.x-22)+sway,f.base-52-j);f.dx=sway;f.dy=j;
   if(nar&&T>=BY.nar+f.lit){const fx=Math.round(f.x+14)+sway,fy=f.base-30-j;l.fillStyle='#f2efe6';l.fillRect(fx,fy,2,7);const fl=Math.sin(now/90+f.ph)>0;l.fillStyle='#ffb23a';l.fillRect(fx,fy-3,2,3);l.fillStyle='#fff3a0';l.fillRect(fx,fy-(fl?3:2),1,fl?2:1)}
   if(speaking){l.fillStyle=YEL;const ax=Math.round(f.x),ay=f.base-62-j-Math.round(Math.abs(Math.sin(now/200))*2);for(let r=0;r<5;r++)l.fillRect(ax-4+r,ay+r,9-r*2,1)}}
  l.globalAlpha=1;
- if(fin&&ft<FIN_LEN-8){const fc=[RED,YEL,GRN,BLUE];if(Math.random()<.6)BY.conf.push({x:Math.random()*480,y:-4,vx:(Math.random()-.5)*30,vy:30+Math.random()*40,c:fc[Math.floor(Math.random()*4)],p:Math.random()*6})}
+ if(fin&&ft<FL-4){const fc=[RED,YEL,GRN,BLUE];if(Math.random()<.6)BY.conf.push({x:Math.random()*480,y:-4,vx:(Math.random()-.5)*30,vy:30+Math.random()*40,c:fc[Math.floor(Math.random()*4)],p:Math.random()*6})}
  BY.conf=BY.conf.filter(p=>(p.x+=p.vx*dt,p.y+=p.vy*dt,p.p+=dt*8,p.y<272));for(const p of BY.conf){l.fillStyle=p.c;l.fillRect(Math.round(p.x),Math.round(p.y),Math.sin(p.p)>0?3:1,2)}
  c.imageSmoothingEnabled=false;c.drawImage(BY.L,0,0,960,540);
  /* candle glow */
  if(nar){c.globalCompositeOperation='lighter';for(const f of BY.folk){if(T<BY.nar+f.lit||!(f.v>0))continue;const gx=(f.x+15+(f.dx||0))*2,gy=(f.base-33-(f.dy||0))*2,r=34+Math.sin(now/120+f.ph)*3,g=c.createRadialGradient(gx,gy,0,gx,gy,r);
   g.addColorStop(0,`rgba(255,190,90,${.35*ease(T,BY.nar+f.lit,BY.nar+f.lit+1)})`);g.addColorStop(1,'rgba(255,150,40,0)');c.fillStyle=g;c.fillRect(gx-r,gy-r,r*2,r*2)}c.globalCompositeOperation='source-over'}
- /* today's photos drift by during the narration, one at a time */
- if(nar&&BY.pics.length){const seg=Math.min(6,BY.per),pt=T-BY.nar,k=Math.floor(pt/seg),lt=pt-k*seg,im=BY.pics[k%BY.pics.length];
-  if(im.complete&&im.naturalWidth&&(!fin||ft<1)){const a=ease(lt,0,1)*(1-ease(lt,seg-1,seg))*(fin?1-ease(ft,0,1):1)*.92,w=200,h=Math.round(w*im.naturalHeight/im.naturalWidth),left=k%2==0,x=left?170:790,y=170-lt*4,rot=(left?-1:1)*(.05+(k%3)*.02);
+ /* today's photos drift by during the finale, one at a time */
+ if(nar&&BY.pics.length){const seg=2.6,pt=T-BY.nar,k=Math.floor(pt/seg),lt=pt-k*seg,im=BY.pics[k%BY.pics.length];
+  if(im.complete&&im.naturalWidth&&ft<FL-4){const a=ease(lt,0,1)*(1-ease(lt,seg-.8,seg))*(1-ease(ft,FL-4.8,FL-4))*.92,w=200,h=Math.round(w*im.naturalHeight/im.naturalWidth),left=k%2==0,x=left?170:790,y=170-lt*4,rot=(left?-1:1)*(.05+(k%3)*.02);
    c.save();c.globalAlpha=a;c.translate(x,y);c.rotate(rot);c.fillStyle='rgba(0,0,0,.4)';c.fillRect(-w/2-6,-h/2-4,w+24,h+44);c.fillStyle='#fffdf6';c.fillRect(-w/2-12,-h/2-12,w+24,h+48);c.drawImage(im,-w/2,-h/2,w,h);c.restore()}}
  byeStarDraw(c,now,dt,ln);
  for(const f of BY.folk){const a=(f.v||0)*(fin?1-ease(ft,0,.6):1)*(1-.45*(BY.lyVis||0))*(1-(BY.starA||0));if(a<=0)continue;c.globalAlpha=a;ptx(c,f.name,(f.x+(f.dx||0))*2,f.base*2+20,16,'#e9e4d8','center',INK)}
@@ -2368,8 +2363,6 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
    if(BY.doneAt&&Math.floor(now/350)%2==0){c.fillStyle=nc;const ax=x+w-44,ay=y+h-34;for(let r=0;r<8;r++)c.fillRect(ax+r,ay+r,16-r*2,1)}}
   else if(BY.nar==null&&Math.floor(now/500)%2==0){c.fillStyle=INK;c.fillRect(x+45,y+36,16,30)}}
  c.globalAlpha=1;
- /* narration: white words typed slowly under everyone */
- if(nl&&nl.a>0){c.globalAlpha=nl.a;c.font='34px '+PFONT;const full=nl.txt.join(''),w=c.measureText(full).width,part=nl.txt.slice(0,nl.shown).join('');ptx(c,part,480-w/2,440,34,'#fff7e6','left',INK);c.globalAlpha=1}
  if(fin){const k=Math.min(1,ft/.6),sz=Math.round(36+k*28),a=1-dark;c.globalAlpha=a;
   ptx(c,'新年快樂！',480,410,sz,YEL,'center',INK);
   
@@ -2377,7 +2370,7 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
    for(let x0=-BY.scroll;x0<900;x0+=sw)ptx(c,s,60+x0,466,24,'#ffe9a8','left',INK);c.restore()}
   c.globalAlpha=1;
   /* end card: everything fades to black and a last thank-you stays until the music stops */
-  if(dark>0){c.fillStyle=`rgba(0,0,0,${dark})`;c.fillRect(0,0,960,540);const a1=ease(ft,FIN_LEN-5.5,FIN_LEN-3.5),a2=ease(ft,FIN_LEN-3.5,FIN_LEN-1.5);
+  if(dark>0){c.fillStyle=`rgba(0,0,0,${dark})`;c.fillRect(0,0,960,540);const a1=ease(ft,FL-3,FL-1.8),a2=ease(ft,FL-2,FL-.8);
    c.globalAlpha=a1;ptx(c,'謝謝大家',480,240,48,'#fff7e6','center');c.globalAlpha=a2*.55;ptx(c,'本網站由綺恩燃燒生命製作，請珍惜使用。',480,312,20,'#a9a297','center');c.globalAlpha=1}}
  /* the snow pile sits on top of everything, so it is still there under the thank-you card */byeSnowPile(c,dt);
  const black=1-ease(T,0,5);if(black>0){c.fillStyle=`rgba(0,0,0,${black})`;c.fillRect(0,0,960,540)}
@@ -2387,7 +2380,7 @@ $('#byeShow').onclick=e=>{if(e.target.closest('.byeHint'))return;byeAdv()};
 addEventListener('keydown',e=>{if(!BY.on)return;if(e.code=='Escape'){byeClose();return}if(['Space','Enter','ArrowRight'].includes(e.code)){e.preventDefault();byeAdv()}
  if(e.code=='KeyS'){if(BY.pro!=null)proFinish();else if(BY.clock<INTRO-2)byeSeek(INTRO-2)}
  if(e.code=='KeyA'){BY.auto=!BY.auto;toast(BY.auto?'自動播放：開':'自動播放：關，按空白鍵換下一句')}if(e.code=='KeyM'){BY.mute=!BY.mute;toast(BY.mute?'講話音效：關':'講話音效：開')}
- if(e.code=='KeyR'&&BY.nar!=null&&BY.clock>=BY.nar+BY.narL.length*BY.per){Object.assign(BY,{i:0,shown:0,doneAt:0,next:0,conf:[],fw:[],nar:null,narIdx:-1,holdI:-1,pile:new Float32Array(240),flakes:[],lyBurst:new Set(),useAu:byeSongOK!==false&&!!BY.au&&!BY.au.error,stT:0,stAt:-1,vol:0});BY.folk.forEach(f=>f.v=0);byeSeek(0)}});
+ if(e.code=='KeyR'&&BY.nar!=null&&BY.clock>=BY.nar){Object.assign(BY,{i:0,shown:0,doneAt:0,next:0,conf:[],fw:[],nar:null,holdI:-1,pile:new Float32Array(240),flakes:[],lyBurst:new Set(),useAu:byeSongOK!==false&&!!BY.au&&!BY.au.error,stT:0,stAt:-1,vol:0});BY.folk.forEach(f=>f.v=0);byeSeek(0)}});
 /* ===== background lyrics for the ending: pasted as LRC ([mm:ss.xx]line, times in the original song), or timed here by tapping Space while the song plays */
 const lrcFmt=t=>`[${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(2).padStart(5,'0')}]`;
 function lrcParse(s){const timed=[],plain=[];for(const raw of String(s||'').split(/\r?\n/)){const ts=[...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],txt=raw.replace(/\[[^\]]*\]/g,'').trim();
