@@ -373,6 +373,21 @@ textarea{width:100%;min-height:200px;resize:vertical}
 footer{text-align:center;font-size:15px;padding-bottom:30px}
 footer a{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.card.pop{animation:none}.flash,#toast{transition:none}}
+/* phones: the start and result panels sit in the page at full height instead of inside the small game picture */
+@media(max-width:700px),(max-height:500px){.game .over{position:static;overflow:visible;justify-content:flex-start;padding:14px 10px 18px}.game .over[hidden]{display:none}
+.game:has(.over:not([hidden]))>canvas,.game:has(.over:not([hidden]))>.hud,.game:has(.over:not([hidden]))>.vPads{display:none}}
+@media(max-width:760px){#mk.mkBox{height:auto;overflow:visible}.mkwrap{height:auto;grid-template-rows:auto auto}.mkl{position:sticky;top:0;z-index:3}#mkPv{height:20dvh}.mkr{overflow:visible}
+.mkbar{bottom:0;z-index:3;gap:8px;flex-wrap:nowrap}.mkbar button{flex:1;padding:6px 8px;font-size:17px;min-height:48px!important;white-space:nowrap}
+#dQR,#rQR{display:none!important}}
+@media(max-height:500px) and (orientation:landscape){.frameBox.game{max-width:calc(84dvh*1.5);margin-inline:auto}#townBox{max-width:calc(84dvh*16/9);margin-inline:auto}body:not(.shooting) .stage{max-width:calc(84dvh*4/3);margin-inline:auto}
+#mk.mkBox{height:auto;overflow:visible}.mkwrap{height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-rows:auto}.mkl{position:sticky;top:0;align-self:start;flex-direction:column}#mkPv{height:46dvh}.mkr{overflow:visible;border-top:0;border-left:4px solid var(--ink)}
+.edwrap{grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr)}.edr{border-top:0;border-left:4px solid var(--ink)}.ed img{max-height:calc(100dvh - 32px)}}
+@media(pointer:coarse){.vPads{height:22%}.vPads button{opacity:.6}.vPads button.turn{opacity:.9}}
+.awWin.many{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em 1.1em;font-size:clamp(26px,3.6vw,54px)}
+.awGrid .qr{width:310px}.awGrid .qr canvas{width:270px;height:270px}@media(max-width:760px){.awGrid .qr{width:214px}.awGrid .qr canvas{width:184px;height:184px}}
+.jgWarn{color:var(--red);opacity:1;font-size:17px}
+.wheelBox{max-width:min(560px,56vh)}@media(max-width:860px){.wheelBox{max-width:560px}}
+.sched li.now,.sched li.next{scroll-margin:20vh}
 </style>
 </head>
 <body>
@@ -430,6 +445,7 @@ footer a{color:var(--ink)}
    <div><h3>相框預覽</h3><div class="pv"><canvas id="pv" aria-label="相框即時預覽"></canvas></div></div>
    <div><h3>相框</h3><div class="opts" id="frames"></div></div>
    <div class="row"><button data-torn="paper" id="fs">全螢幕</button><span>倒數</span><select id="cd"><option value="3">3 秒</option><option value="5">5 秒</option><option value="10">10 秒</option><option value="0">不倒數</option></select></div>
+   <div class="row"><button data-torn="yel" id="camOn2">打開鏡頭</button><label class="btn" data-torn="blue" for="upl">上傳照片</label></div>
    <button class="big" data-torn="pink" id="shoot">拍照！</button>
    <input type="file" id="upl" accept="image/*" hidden>
   </div>
@@ -550,7 +566,7 @@ footer a{color:var(--ink)}
   </div>
   <div id="awShow" hidden>
    <div class="awStep" id="awStep"></div><div class="awName" id="awName"></div><div class="awWin" id="awWin"></div>
-   <div class="row flowCtl"><button class="big" data-torn="pink" type="button" id="awNext">揭曉</button><button type="button" data-torn="paper" id="awBack">回到評分進度</button></div>
+   <div class="row flowCtl"><button class="big" data-torn="pink" type="button" id="awNext">揭曉</button><button type="button" data-torn="paper" id="awPrev">上一個獎</button><button type="button" data-torn="paper" id="awBack">回到評分進度</button></div>
   </div>
  </div>
  <div class="fv" id="fv-title" hidden><div class="tcName" id="tcName"></div><div class="tcTime" id="tcTime"></div><div class="grpGrid tcGrp" id="tcGrp"></div></div>
@@ -582,7 +598,7 @@ footer a{color:var(--ink)}
   <b>工作人員：自動播放</b>
   <div class="row"><button class="big" type="button" data-torn="pink" id="songAuto">開始自動播放</button><button type="button" data-torn="paper" id="songSkip">跳過這首</button><span id="songNow"></span></div>
   <div class="songPlayer" id="songPlayer" hidden><div id="ytBox"></div></div>
-  <div class="small">放完一首會自動標成「播過了」、接著播下一首，大家新點的歌也會自動排進來。用登入你 YouTube 會員帳號的瀏覽器播，比較不會有廣告。</div>
+  <div class="small">只要用一台電腦播。放完一首會自動標成「播過了」、接著播下一首，大家新點的歌也會自動排進來。用登入你 YouTube 會員帳號的瀏覽器播，比較不會有廣告。</div>
  </div>
  <ol class="songList" id="songList"></ol>
 </section>
@@ -710,7 +726,7 @@ footer a{color:var(--ink)}
    </div>
    <div class="box">
     <h3>BGM 切換列</h3>
-    <label class="row"><input type="checkbox" id="a_bgmBar"> 在這台電腦的每一頁最下面顯示 BGM 切換列（手機和網路版預設不顯示，要用的電腦勾起來）</label>
+    <label class="row"><input type="checkbox" id="a_bgmBar"> 在這台電腦的每一頁最下面顯示 BGM 切換列（勾了馬上生效，只影響這台；播音樂時一定會顯示）</label>
     <div class="small">每個流程一顆按鈕，按了就淡入淡出換歌。可以改按鈕名字，名字改完要按「儲存設定」。<br>換音樂最保險的做法：把 mp3 改成右邊寫的名稱（例如 bgm-in.mp3），放進遊戲資料夾（和 index.html 同一層，上 Netlify 時也一起放上去），每台電腦都會自動用。有放的會優先用資料夾的；「換音樂」按鈕選的只存在這台電腦的這個瀏覽器。</div>
     <div id="a_bgm"></div>
    </div>
@@ -720,9 +736,9 @@ footer a{color:var(--ink)}
  <form class="byeF" id="byeF"><input id="byeName" maxlength="12" placeholder="名字" aria-label="名字" autocomplete="off"><input id="byeTxt" maxlength="300" placeholder="年末祝福" aria-label="年末祝福" autocomplete="off"><button data-torn="pink" type="submit">新增</button></form>
  <div class="row" style="margin-top:14px"><button type="button" data-torn="yel" id="byePlay">播放測試</button><button type="button" data-torn="paper" id="byeReset">換回表單內容</button><span class="small" id="byeCount"></span></div>
  <label class="row" style="margin-top:10px"><input type="checkbox" id="byeCuAll"> 每個人講話都用特寫：畫面變暗、聚光燈打在中間，薑餅人放大成頭加上半身</label>
- <label class="f" style="margin-top:12px">最後一起出場的人（一行一個名字；講祝福的人不在名單上也會自動加進來，最多 30 位）<textarea id="a_cast" style="min-height:180px"></textarea></label>
+ <label class="f" style="margin-top:12px">最後一起出場的人（一行一個名字；講祝福的人不在名單上也會自動加進來，最多 36 位）<textarea id="a_cast" style="min-height:180px"></textarea></label>
  <label class="row" style="margin-top:6px">沒勾的話只有這個人用特寫：<input id="byeStar" maxlength="12" style="width:9em" autocomplete="off" aria-label="用特寫的名字"><span class="small">（空白＝都不用特寫）</span></label>
- <div class="small" style="margin-top:6px">音樂是「夢想起點」（遊戲資料夾裡的 bye.m4a）。整首歌從頭放一次：前 16 秒大家在黑畫面慢慢出現，接著一則一則播祝福。短的祝福跳得快、長的停久一點，會自動調整成剛好放完一首歌。<br>播放時：S＝跳過前奏，點一下或空白鍵＝下一句，A＝自動播放開關，M＝講話音效開關，Esc＝離開，最後按 R 重播。</div>
+ <div class="small" style="margin-top:6px">音樂是「夢想起點」（遊戲資料夾裡的 bye.m4a）。整首歌從頭放一次：前 12 秒大家在黑畫面慢慢出現，接著一則一則播祝福。短的祝福跳得快、長的停久一點，會自動調整成剛好放完一首歌。<br>播放時：S＝跳過前奏，點一下或空白鍵＝下一句，A＝自動播放開關，M＝講話音效開關，Esc＝離開，最後按 R 重播。</div>
  <details class="lrcBox"><summary>背景歌詞</summary>
   <div class="small">把歌詞貼進來，一行一句。已經有時間（像 [00:52.00]第一句）就會照時間出現；只有純文字的話，按「套用影片的時間」（從 MV 字幕抓的 21 句換句時間），或按「邊聽邊對時間」自己按空白鍵對。時間照原曲算。</div>
   <textarea id="byeLrc" rows="9" spellcheck="false" placeholder="一行一句歌詞"></textarea>
@@ -805,7 +821,12 @@ const HFONT='"Hachi Maru Pop",Iansui,Huninn,"Microsoft JhengHei","PingFang TC",s
 const handReady=(extra='')=>{if(!document.fonts)return Promise.resolve();const t=cfg.t1+cfg.t2+cfg.date+cfg.place+cfg.schools.join('')+'Merry Christmas@×（）0123456789:–.'+extra;
  return Promise.all(['40px "Hachi Maru Pop"','40px Iansui'].map(f=>document.fonts.load(f,t).catch(()=>{})))};
 const $=s=>document.querySelector(s);
-const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* when the browser blocks or fills up its storage, values stay in memory so unsent rows still go out */
+const memS=new Map(),store={get(k,d){try{return JSON.parse(memS.has(k)?memS.get(k):localStorage.getItem(k))??d}catch(e){return d}},set(k,v){const j=JSON.stringify(v);try{localStorage.setItem(k,j);memS.delete(k)}catch(e){memS.set(k,j)}},del(k){memS.delete(k);try{localStorage.removeItem(k)}catch(e){}}};
+const ses={get(k,d){try{return JSON.parse(sessionStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TOUCH=matchMedia('(pointer:coarse)').matches,SMALL=()=>innerWidth<=700||innerHeight<=500;
+/* fetch that always ends: gives up after ms, returns null when the reply is not JSON */
+async function jfetch(u,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const x=await (await fetch(u,{...opt,signal:c.signal})).text();try{return JSON.parse(x)}catch(e){return null}}finally{clearTimeout(t)}}
 const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 
@@ -819,34 +840,37 @@ const DEF_TASKS=`為什麼選現在讀的學校或科系 學到現在的感想
 最近的煩惱
 畢業之後的規劃
 工作體驗`;
-const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）21:00–22:30',place:'臺藝大學會之家',schools:['板聯','亞東','致理','臺藝'],groups:['哥姐'],tabs:TABS.map(t=>t[0]).filter(t=>t!='cards'),
- frames:FRAMES.map(f=>f.id),filters:FILTERS.map(f=>f.id),cd:3,pop:true,beauty:1,sound:true,music:true,time:60,lives:3,tasks:DEF_TASKS,cast:`呂綺恩
+const DEF={t1:'2026',t2:'年末晚聚',date:'12.29（二）20:30–22:30',place:'臺藝大學會之家',schools:['板聯','亞東','致理','臺藝'],groups:['哥姐'],tabs:TABS.map(t=>t[0]),
+ frames:FRAMES.map(f=>f.id),filters:FILTERS.map(f=>f.id),cd:3,pop:true,beauty:1,sound:true,music:true,time:60,lives:3,tasks:DEF_TASKS,cast:`綺恩
 潘潘
-張瑀婕
-張紜榕
-高嘉音
-李淯瑋
-林冠甫
-曹克之
-蔡崴仲
-陳敬淙
+瑀婕
+紜榕
+嘉音
+淯瑋
+冠甫
+克之
+崴仲
+敬淙
 佩綺
-王語涵
+語涵
 姵螢
-林浩宇
-莊宇揚
+浩宇
+宇揚
 怡如
-蘇世賢
-王乙惠
-江宇東
+世賢
+乙惠
+宇東
 劉諭
-陳宣翊
-蘇芷萱
-謝至凌
-林浩維
-林宜萱
-劉凱傑`,up:{mode:'none',gas:'',token:''},pin:'1225'};
-let cfg=Object.assign({},DEF,store.get('xm-cfg',{}));cfg.up=Object.assign({},DEF.up,cfg.up);
+宣翊
+芷萱
+至凌
+浩維
+宜萱
+凱傑
+懷哲`,castV:1,up:{mode:'none',gas:'',token:''},pin:'1225'};
+/* 懷哲 joined after the name list was first saved, so older saved lists get him added until the list is edited again */
+const addHZ=c=>/懷哲/.test(c||'')?c:String(c||'').replace(/\s+$/,'')+'\n懷哲';
+let cfg=(c=>Object.assign({},DEF,c,c.cast&&!c.castV?{cast:addHZ(c.cast),castV:0}:{}))(store.get('xm-cfg',{}));cfg.up=Object.assign({},DEF.up,cfg.up);
 /* site-config.js (next to index.html) can set the shared cloud for everyone who opens the site, so phones sync without any setup */
 const SITE=window.SITE||{};if(SITE.gas&&(cfg.up.mode!=='gas'||cfg.up.gas!==SITE.gas||cfg.up.token!==(SITE.token||''))){cfg.up={mode:'gas',gas:SITE.gas,token:SITE.token||''};cfg.sync=true;store.set('xm-cfg',cfg)}
 if(SITE.pin&&cfg.pin!==String(SITE.pin)){cfg.pin=String(SITE.pin);store.set('xm-cfg',cfg)}
@@ -862,6 +886,9 @@ if(!cfg.v8){cfg.v8=true;if(!cfg.tabs.includes('make')){const i=cfg.tabs.indexOf(
 if(!cfg.v9){cfg.v9=true;if(!cfg.tabs.includes('song')){const i=cfg.tabs.indexOf('bye');i<0?cfg.tabs.push('song'):cfg.tabs.splice(i,0,'song')}store.set('xm-cfg',cfg)}
 if(!cfg.v10){cfg.v10=true;if(!cfg.tabs.includes('flow'))cfg.tabs.push('flow');store.set('xm-cfg',cfg)}
 if(!cfg.vsAdded){cfg.vsAdded=true;if(!cfg.tabs.includes('vs'))cfg.tabs=[...cfg.tabs,'vs'];store.set('xm-cfg',cfg)}
+/* the BGM bar belongs to one computer only (it used to travel with the shared settings) */
+if('bgmBar' in cfg){if(cfg.bgmBar===true&&!TOUCH&&store.get('xm-bgmbar',null)===null&&unlockedS())store.set('xm-bgmbar',true);delete cfg.bgmBar;store.set('xm-cfg',cfg)}
+function unlockedS(){try{return sessionStorage.getItem('xm-admin')=='1'}catch(e){return false}}
 let cfgVer=0;
 function saveCfg(){store.set('xm-cfg',cfg);cfgVer++;applyCfg()}
 
@@ -906,6 +933,7 @@ torn();paint($('#hdrStar'),'star');paint($('#ptr'),'star');
 const ALL=['photo','make','catch','wheel','cards','vs','town','song','bye','flow','judge','board','admin'];
 function route(){const h=location.hash.slice(1),t=ALL.includes(h)&&(h=='admin'||h=='board'||h=='make'||h=='judge'||cfg.tabs.includes(h))?h:(cfg.tabs[0]||'admin');
  document.body.classList.toggle('boardMode',t=='board');if(t=='board')setTimeout(renderBoard);else closeReveal();if(t=='town')setTimeout(townStart);else townStop();
+ if(t!='make'){mkEdit=null;mkBack=null;mkA=null}if(t!='catch')clearTimeout(cardT);if(t!='vs'){vT.forEach(clearTimeout);vT=[]}if(t!='catch'&&t!='vs'&&$('#res').open)$('#res').close();
  ALL.forEach(x=>$('#'+x).classList.toggle('on',x==t));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+t));
  if(t=='make'&&!mkA)mkFresh();if(t=='song')renderSongs(true);if(t=='flow')flowRender();if(t=='judge')jgRender(true);if(t=='wheel')drawWheel();if(t!='catch')pauseGame();if(t!='vs')vsQuit();else vsShow();if(t=='admin')showAdmin();if(t=='bye'){$('#vaultPw').value='';setTimeout(()=>$('#vaultPw').focus(),50)}}
 addEventListener('hashchange',route);
@@ -919,12 +947,13 @@ async function camOn(){const why=e=>{const n=e&&e.name||'';
    :n=='NotReadableError'||n=='AbortError'?'鏡頭正被別的程式用（FaceTime、Zoom、Meet、Photo Booth…），先把它們關掉再按一次。'
    :n=='NotFoundError'||n=='OverconstrainedError'?'找不到鏡頭：確認鏡頭有接好，或電腦有內建鏡頭。'
    :'開不了鏡頭（'+(n||'未知原因')+'）'};
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#camTxt').innerHTML=esc(why(null))+'<br><span class="small">也可以改用上傳照片</span>';return}
+ const fail=m=>{$('#camTxt').innerHTML=esc(m)+'<br><span class="small">也可以改用上傳照片</span>';$('#camMsg').hidden=!!src;toast(src?m:'鏡頭打不開，看上面的說明');if(!src)stage.scrollIntoView({block:'center'})};
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){fail(why(null));return}
  let s=null,err=null;for(const c of [{video:{width:{ideal:1920},height:{ideal:1080},facingMode:'user'},audio:false},{video:true,audio:false}]){try{s=await navigator.mediaDevices.getUserMedia(c);break}catch(e){err=e;if(e.name=='NotAllowedError'||e.name=='SecurityError')break}}
- if(!s){$('#camTxt').innerHTML=esc(why(err))+'<br><span class="small">也可以改用上傳照片</span>';return}
- try{vid.srcObject=s;await vid.play();src=vid;mirror=true;$('#camMsg').hidden=true;stage.querySelector('img.src')?.remove();applyFilter()}catch(e){$('#camTxt').innerHTML='鏡頭打開了但畫面播不出來，請重新整理再試一次'}}
-$('#camOn').onclick=camOn;
-$('#upl').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.className='src';im.onload=()=>{stage.querySelector('img.src')?.remove();stage.prepend(im);src=im;mirror=false;$('#camMsg').hidden=true;applyFilter()};im.src=URL.createObjectURL(f)};
+ if(!s){fail(why(err));return}
+ try{vid.srcObject?.getTracks().forEach(t=>t.stop());vid.hidden=false;vid.srcObject=s;await vid.play();src=vid;mirror=true;$('#camMsg').hidden=true;stage.querySelector('img.src')?.remove();applyFilter()}catch(e){fail('鏡頭打開了但畫面播不出來，請重新整理再試一次')}}
+$('#camOn').onclick=$('#camOn2').onclick=async()=>{if(busy)return;busy=true;try{await camOn()}finally{busy=false}};
+$('#upl').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.className='src';im.onerror=()=>toast('這張照片讀不了，換一張 JPG 或 PNG 試試');im.onload=()=>{stage.querySelector('img.src')?.remove();vid.srcObject?.getTracks().forEach(t=>t.stop());vid.srcObject=null;vid.hidden=true;stage.prepend(im);src=im;mirror=false;$('#camMsg').hidden=true;applyFilter()};im.src=URL.createObjectURL(f)};
 
 /* ---------- sticker editor, after shooting ---------- */
 const ed=$('#ed');let base=null,stk=[],sel=null,editing=false;
@@ -1151,12 +1180,13 @@ function shutter(){const a=audio();if(!a)return;const t=a.currentTime,len=.16,bu
  for(let i=0;i<d.length;i++){const p=i/d.length,click=p<.12||(p>.45&&p<.58);d[i]=(Math.random()*2-1)*(click?1:.15)*(1-p)}
  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='bandpass';f.frequency.value=2400;f.Q.value=.8;g.gain.value=.9;s.connect(f).connect(g).connect(a.destination);s.start(t)}
 async function countdown(n){const el=$('#count');if(!n)return;el.style.display='flex';for(let i=n;i>0;i--){el.textContent=i;ding(i==1?1318.5:987.8,i==1?.7:.45);await sleep(1000)}el.style.display='none'}
-$('#fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('這個瀏覽器不能全螢幕，可以按 F11'))}catch(e){toast('可以按 F11 進入全螢幕')}};
+const FSNO=TOUCH?'這支手機的瀏覽器不能全螢幕':'這個瀏覽器不能全螢幕，可以按 F11';
+$('#fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast(FSNO))}catch(e){toast(FSNO)}};
 document.addEventListener('fullscreenchange',()=>$('#fs').textContent=document.fullscreenElement?'離開全螢幕':'全螢幕');
 function flash(){const f=$('#flash');f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='';f.style.opacity=0})}
 const pad=n=>String(n).padStart(2,'0');
 function fname(){const d=new Date();return `${cfg.t2}拍貼_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${pad(shots.length+1)}.jpg`.replace(/[\\/:*?"<>|]/g,'')}
-$('#shoot').onclick=async()=>{if(busy)return;audio();if(!src){await camOn();if(!src)return}busy=true;taken=[];const f=curFrame(),cd=+$('#cd').value;document.body.classList.add('shooting');
+$('#shoot').onclick=async()=>{if(busy)return;audio();busy=true;if(!src){try{await camOn()}catch(e){}if(!src){busy=false;return}}taken=[];const f=curFrame(),cd=+$('#cd').value;document.body.classList.add('shooting');
  try{for(let i=0;i<f.n;i++){$('#prog').textContent=f.n>1?`第 ${i+1} / ${f.n} 張`:'看鏡頭！';$('#shoot').textContent='拍照中…';await countdown(i?Math.max(Math.min(cd,3),2):cd);taken.push(grab());shutter();flash();await sleep(f.n>1?700:600)}
   await document.fonts.ready;await pixReady();document.body.classList.remove('shooting');openEditor(render(f,taken,document.createElement('canvas')))}
  finally{busy=false;taken=[];document.body.classList.remove('shooting');$('#shoot').textContent='拍照！'}};
@@ -1181,18 +1211,20 @@ async function send(blob,name){const m=cfg.up.mode;
  if(m=='folder'){if(!dir||!dirOK)throw Error('資料夾還沒連接');const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
  else if(m=='gas'){if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.up.gas))throw Error('還沒填 Apps Script 網址');
   // plain-text POST is a "simple" request, so the Apps Script reply (with the share link) can be read
-  let r;try{r=await fetch(cfg.up.gas,{method:'POST',body:JSON.stringify({token:cfg.up.token,name,type:blob.type||'image/jpeg',data:await b64(blob)})})}catch(e){throw Error('連不上雲端，請確認網路和 Apps Script 網址')}
-  let j=null;try{j=await r.json()}catch(e){}
+  let j=null;try{j=await jfetch(cfg.up.gas,{method:'POST',body:JSON.stringify({token:cfg.up.token,name,type:blob.type||'image/jpeg',data:await b64(blob)})},90000)}catch(e){throw Error('連不上雲端，請確認網路後再試')}
   if(!j)throw Error('雲端沒有回應，請確認部署的存取權是「所有人」');
   if(!j.ok)throw Error(j.error||'上傳失敗');
   return j.view||(j.id?`https://drive.google.com/file/d/${j.id}/view`:'')}}
 async function upload(sh){if(cfg.up.mode=='none'||!sh||sh.st=='up'||sh.st=='ok')return;sh.st='up';renderGal();sh.onup?.();
- try{sh.link=await send(sh.blob,sh.name)||'';sh.st='ok'}catch(e){sh.st='fail';sh.err=e.message}renderGal();upStatus();sh.onup?.()}
+ try{sh.link=await send(sh.blob,sh.name)||'';sh.st='ok'}catch(e){sh.st='fail';sh.err=e.message;sh.tries=(sh.tries||0)+1;sh.ft=Date.now()}renderGal();upStatus();sh.onup?.()}
 /* QR panel next to a finished photo / score sheet: phones scan it to open the Google Drive preview and download */
 function qrPanel(el,sh,what){if(!el)return;if(cfg.up.mode!='gas'||!sh){el.hidden=true;return}el.hidden=false;
  if(sh.st=='ok'&&sh.link){el.innerHTML=`<canvas role="img" aria-label="掃描 QR code 看${what}"></canvas><b>手機掃描</b><span>看${what}・下載</span>`;QR.draw(el.firstChild,sh.link,6)}
  else if(sh.st=='fail'){el.innerHTML=`<b>上傳失敗</b><span>${esc(sh.err||'')}</span><button data-torn="yel">再試一次</button>`;el.querySelector('button').onclick=()=>upload(sh)}
  else el.innerHTML=`<div class="qrWait" aria-hidden="true"></div><b>QR 產生中…</b><span>上傳到雲端要幾秒</span>`}
+/* after the cloud answers again, failed photos go up by themselves (a few tries each) */
+function retryFail(){const s=shots.find(s=>s.st=='fail'&&(s.tries||0)<5&&Date.now()-(s.ft||0)>15000);if(s&&!shots.some(x=>x.st=='up'))upload(s)}
+addEventListener('beforeunload',e=>{if(cfg.up.mode!='none'&&shots.some(s=>s.st=='fail'||s.st=='up')){e.preventDefault();e.returnValue=''}});
 function retryAll(){shots.filter(s=>s.st=='fail'||s.st=='wait').forEach(upload)}
 function upStatus(){const b=$('#upBar'),m=cfg.up.mode;b.hidden=m=='none';if(m=='none')return;const ok=shots.filter(s=>s.st=='ok').length,bad=shots.filter(s=>s.st=='fail').length;let h='',warn=false;
  if(m=='folder'){if(!dir){h='還沒選存放資料夾，請工作人員到後台設定';warn=true}else if(!dirOK){h=`要重新連接資料夾「${esc(dir.name)}」才能自動存好 <button data-torn="yel" id="reco">重新連接</button>`;warn=true}else h=`自動存到資料夾「${esc(dir.name)}」`}
@@ -1330,8 +1362,9 @@ function gbCrop(cv,a,[x,y,w,h],hold=false){const c=cv.getContext('2d');c.clearRe
 let chars=(store.get('xm-gb',[])||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name).slice(0,10),a:fixGB(x.a)})),curId=store.get('xm-gbcur',null),mkA=null,mkCat='dough',mkEdit=null;
 const curChar=()=>chars.find(x=>x.id==curId)||null;
 let mkBack=null;
-const short2=n=>{const t=[...String(n).trim()];return t.length<=2?t.join(''):t.slice(-2).join('')};
-function mkNames(cur){const ns=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];if(cur&&!ns.includes(cur))ns.push(cur);
+const short2=n=>{n=String(n).trim();return /^[\u3400-\u9fff]{3,}$/.test(n)?n.slice(-2):n};
+const castNames=()=>[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];
+function mkNames(cur){const ns=castNames();if(cur&&!ns.includes(cur))ns.push(cur);
  $('#mkName').innerHTML='<option value="">選你的名字</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#mkName').value=cur||''}
 function mkFresh(){mkEdit=null;mkA=randAv();mkNames('');mkCat='dough';renderMk()}
 function openMaker(edit){const ch=edit?curChar():null;mkEdit=ch?ch.id:null;mkA=ch?fixGB(ch.a):randAv();mkNames(ch?ch.name:'');mkCat='dough';renderMk();
@@ -1349,8 +1382,8 @@ function renderMk(){const C=GB[mkCat];
  const c=$('#mkPv').getContext('2d');c.clearRect(0,0,400,520);c.imageSmoothingEnabled=false;c.drawImage(gbCanvas(mkA),2,30,GBW*9,GBH*9)}
 $('#mkRand').onclick=()=>{mkA=randAv();renderMk()};
 $('#mkCancel').onclick=mkDone;
-$('#mkSave').onclick=()=>{const name=$('#mkName').value.trim().slice(0,10);if(!name){$('#mkName').focus();toast('先選你的名字！');return}
- if(mkEdit){const ch=chars.find(x=>x.id==mkEdit);ch.name=name;ch.a=mkA}else{curId=Date.now().toString(36);chars.unshift({id:curId,name,a:mkA})}
+let mkT=0;$('#mkSave').onclick=()=>{if(Date.now()-mkT<1000)return;const name=$('#mkName').value.trim().slice(0,10);if(!name){$('#mkName').focus();toast('先選你的名字！');return}
+ mkT=Date.now();const ch0=mkEdit&&chars.find(x=>x.id==mkEdit);if(ch0){ch0.name=name;ch0.a=mkA}else{mkEdit=null;curId=Date.now().toString(36);chars.unshift({id:curId,name,a:mkA})}
  chars=chars.slice(0,30);store.set('xm-gb',chars);store.set('xm-gbcur',curId);
  // tell the other computers about this gingerbread too (a 0-point row, shown only in the gingerbread village)
  {const id=mkEdit||curId,vs=store.get('xm-vs',[]);vs.push({id:`gb_${DEV}_${id}_${Date.now().toString(36)}`,g:'gb',n:name,s:'',p:0,av:mkA,t:Date.now()});store.set('xm-vs',vs);pushScores()}mkDone();renderMe();toast(`${name} 準備好了！`)};
@@ -1375,7 +1408,7 @@ const music={step:0,next:0,timer:0,gain:null};
 function playStep(a,i,t,q){const n=MEL[i];if(n!='-'&&n!='.'){let len=1;while(MEL[(i+len)%64]=='-')len++;const f=hz(midi(n));tone(a,music.gain,f,t,len*q*.95,'triangle',.5);tone(a,music.gain,f*2,t,.18,'sine',.09)}
  if(i%2==0){const r=midi(BASS[i>>3]),beat=(i%8)>>1;tone(a,music.gain,hz(r+[0,7,12,7][beat]),t,q*1.8,'triangle',.42)}else bell(a,music.gain,t,i%4==3?.1:.05)}
 function sched(){const a=ac;if(!a||!music.gain)return;const q=G.run&&G.time<10?EIGHTH*.8:EIGHTH;while(music.next<a.currentTime+.15){playStep(a,music.step,music.next,q);music.next+=q;music.step=(music.step+1)%64}}
-function startMusic(){if(!cfg.music||music.gain||BGM.on)return;const a=ctx();if(!a)return;music.gain=a.createGain();music.gain.gain.value=.16;music.gain.connect(a.destination);music.step=0;music.next=a.currentTime+.08;clearInterval(music.timer);music.timer=setInterval(sched,25)}
+function startMusic(){if(!cfg.music||music.gain||BGM.on||SA.on)return;const a=ctx();if(!a)return;music.gain=a.createGain();music.gain.gain.value=.16;music.gain.connect(a.destination);music.step=0;music.next=a.currentTime+.08;clearInterval(music.timer);music.timer=setInterval(sched,25)}
 function stopMusic(){clearInterval(music.timer);const g=music.gain;music.gain=null;if(g&&ac){g.gain.setTargetAtTime(0,ac.currentTime,.06);setTimeout(()=>g.disconnect(),500)}}
 /* effects */
 function sfx(notes,gap,type='square',v=.12,d=.12){const a=audio();if(!a)return;const t=a.currentTime;notes.forEach((n,i)=>tone(a,a.destination,hz(midi(n)),t+i*gap,d,type,v))}
@@ -1410,8 +1443,9 @@ function drawGame(){if(!pbg)pbg=pixelize(gameBg(),low.width,low.height,{outline:
  if(!hit&&ch)ptx(g,ch.name,G.px,top*PS-14,24,INK,'center',WHITE);
  G.pops?.forEach(p=>{g.globalAlpha=p.t>.5?1:p.t>.25?.6:.3;ptx(g,p.txt,p.x,p.y,42,p.c,'center',WHITE);g.globalAlpha=1})}
 function hud(){$('#hScore').textContent=(G.score||0)+' 分';$('#hTime').textContent=Math.ceil(G.time??cfg.time);const L=G.run?G.lives:cfg.lives;$('#hLife').textContent='♥'.repeat(Math.max(0,L))+'♡'.repeat(Math.max(0,cfg.lives-L))}
-function startGame(){const ch=curChar();if(!ch){openMaker(false);return}if(!G.school){$('#gSub').textContent='先選學校！';return}const nm=ch.name;
- Object.assign(G,{run:true,name:nm,score:0,lives:cfg.lives,time:cfg.time,items:[],pops:[],got:{ball:0,gift:0,tree:0,exam:0},spawn:0,px:GW/2,hurt:0,last:performance.now(),el:0});$('#gOver').hidden=true;hud();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);startMusic()}
+let cardT=0,vT=[];
+function startGame(){const ch=curChar();if(!ch){openMaker(false);return}if(!G.school){$('#gSub').textContent='先選學校！';toast('先選學校！');$('#schools').scrollIntoView({block:'center'});return}clearTimeout(cardT);const nm=ch.name;
+ Object.assign(G,{run:true,name:nm,score:0,lives:cfg.lives,time:cfg.time,items:[],pops:[],got:{ball:0,gift:0,tree:0,exam:0},spawn:0,px:GW/2,hurt:0,last:performance.now(),el:0});$('#gOver').hidden=true;hud();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);startMusic();if(SMALL())gc.parentElement.scrollIntoView({block:'center'})}
 function tick(now){const dt=Math.min(.05,(now-G.last)/1000);G.last=now;
  if(G.run){G.el+=dt;G.time-=dt;G.hurt=Math.max(0,G.hurt-dt);if(keys.ArrowLeft)G.px-=620*dt;if(keys.ArrowRight)G.px+=620*dt;G.px=Math.min(GW-50,Math.max(50,G.px));
   G.spawn-=dt;if(G.spawn<=0){const it=pick();G.items.push({...it,x:50+Math.random()*(GW-100),y:-40,s:it.k=='tree'?84:66,a:0,va:(Math.random()-.5)*3,v:170+G.el*5+Math.random()*90});G.spawn=Math.max(.32,.75-G.el*.007)}
@@ -1420,7 +1454,7 @@ function tick(now){const dt=Math.min(.05,(now-G.last)/1000);G.last=now;
   if(G.lives<=0||G.time<=0)endGame();hud()}
  snow.forEach(s=>{s.y+=s.v*dt;if(s.y>GH){s.y=-5;s.x=Math.random()*GW}});drawGame();if(G.run)raf=requestAnimationFrame(tick)}
 function endGame(){G.run=false;stopMusic();sfxEnd(G.lives>0);const lb=store.get('xm-lb',[]);const me={id:uid(),t:Date.now(),n:G.name,s:G.school,p:G.score,av:curChar()?.a};lb.push(me);store.set('xm-lb',lb);renderLB();pushScores();
- const cl=allScores().filter(x=>x.g=='catch').sort((a,b)=>b.p-a.p),rank=cl.findIndex(x=>x.id==me.id)+1,ch=curChar();if(ch)setTimeout(()=>showCard({a:ch.a,name:G.name,school:G.school,score:G.score,got:{...G.got},rank,total:cl.length}),1100);
+ const cl=allScores().filter(x=>x.g=='catch').sort((a,b)=>b.p-a.p),rank=cl.findIndex(x=>x.id==me.id)+1,ch=curChar();if(ch)cardT=setTimeout(()=>showCard({a:ch.a,name:G.name,school:G.school,score:G.score,got:{...G.got},rank,total:cl.length}),1100);
  $('#gTitle').textContent=`${G.name}：${G.score} 分`;$('#gSub').textContent=G.lives<=0?'被期末考卷打中了…再來一次！':`替${G.school}加了 ${G.score} 分！`;$('#gStart').textContent='再玩一次';$('#gOver').hidden=false}
 /* score card shown after each round, downloadable */
 const TITLES=[[60,'聖誕老人親傳弟子'],[40,'禮物收集大師'],[25,'麋鹿快遞員'],[10,'小精靈見習生'],[0,'雪地散步中']];
@@ -1510,36 +1544,50 @@ let remote=store.get('xm-remote',null),sync={busy:false,err:''};
 function localScores(){const lb=store.get('xm-lb',[]),vs=store.get('xm-vs',[]);let ch=false;
  [lb,vs].forEach(a=>a.forEach(x=>{if(!x.id){x.id=uid();ch=true}}));if(ch){store.set('xm-lb',lb);store.set('xm-vs',vs)}
  return [...lb.map(x=>({...x,g:'catch'})),...vs]}
-function rawScores(){const loc=localScores();if(!syncOn()||!remote)return loc;const ids=new Set(remote.rows.map(r=>r.id));return [...remote.rows,...loc.filter(x=>!x.up&&!ids.has(x.id))]}
-/* resets are g:'reset' rows (n = 'lb' or 'gb') shared like any score, so every device drops what came before the newest one */
-const LB_G=new Set(['catch','race','tower']);
-const rsT=(rows,k)=>rows.reduce((t,x)=>x.g=='reset'&&x.n==k?Math.max(t,+x.t||0):t,0);
-function allScores(){const raw=rawScores(),lb=rsT(raw,'lb'),gb=rsT(raw,'gb'),ln=rsT(raw,'line'),sg=rsT(raw,'song'),sc=rsT(raw,'score'),sn=rsT(raw,'snow');
- return raw.filter(x=>!((x.g=='score'&&(+x.t||0)<=sc)||(x.g=='snow'&&(+x.t||0)<=sn)||(LB_G.has(x.g)&&(+x.t||0)<=lb)||(x.g=='gb'&&(+x.t||0)<=gb)||(x.g=='line'&&(+x.t||0)<=ln)||((x.g=='song'||x.g=='songdone')&&(+x.t||0)<=sg))).map(x=>gb&&isGB(x.av)&&(+x.t||0)<=gb?{...x,av:null}:x)}
+/* one list in the cloud sheet's own order, then this device's rows that have not shown up there yet (in the order they were made).
+   Order, not the devices' clocks, decides what is newest, so a phone with a wrong clock still counts. */
+function rawScores(){const loc=localScores().sort((a,b)=>(+a.t||0)-(+b.t||0));if(!syncOn()||!remote)return loc;const ids=new Set(remote.rows.map(r=>r.id));return [...remote.rows,...loc.filter(x=>!ids.has(x.id)&&(!x.up||(x.upAt||0)>remote.at))]}
+/* resets are g:'reset' rows (n = 'lb', 'gb', …) shared like any score: every device drops what comes before the newest one */
+const LB_G=new Set(['catch','race','tower']),RS_K={line:'line',song:'song',songdone:'song',score:'score',snow:'snow',gb:'gb',catch:'lb',race:'lb',tower:'lb'};
+const rsAt=(rows,k)=>{for(let i=rows.length-1;i>=0;i--)if(rows[i].g=='reset'&&rows[i].n==k)return i;return -1};
+function allScores(){const raw=rawScores(),at={};['lb','gb','line','song','score','snow'].forEach(k=>at[k]=rsAt(raw,k));const out=[];
+ raw.forEach((x,i)=>{const k=RS_K[x.g];if(k&&i<at[k])return;out.push(i<at.gb&&isGB(x.av)?{...x,av:null}:x)});return out}
 function resetPull(){const raw=rawScores();
- const gb=rsT(raw,'gb');if(gb>(+store.get('xm-rs-gb',0)||0)){store.set('xm-rs-gb',gb);chars=chars.filter(c=>(parseInt(c.id,36)||0)>gb);if(!chars.some(c=>c.id==curId))curId=null;store.set('xm-gb',chars);store.set('xm-gbcur',curId);try{renderMe()}catch(e){}try{if(T.on)townSync()}catch(e){}}
- const lb=rsT(raw,'lb');if(lb>(+store.get('xm-rs-lb',0)||0)){store.set('xm-rs-lb',lb);store.set('xm-vsh',[]);try{vsHist()}catch(e){}}}
-async function pushScores(){if(!syncOn())return syncMsg();if(sync.busy)return;sync.busy=true;
+ const fresh=k=>{const i=rsAt(raw,k);if(i<0)return -1;const id=String(raw[i].id),key='xm-rsid-'+k,seen=store.get(key,null);if(seen===id)return -1;store.set(key,id);return seen===null&&(+store.get('xm-rs-'+k,0)||0)>=(+raw[i].t||0)?-1:i};
+ const gi=fresh('gb');if(gi>=0){const later=raw.slice(gi+1).filter(x=>x.g=='gb').map(x=>String(x.id));chars=chars.filter(c=>later.some(id=>id.startsWith(`gb_${DEV}_${c.id}_`)));if(!chars.some(c=>c.id==curId))curId=null;store.set('xm-gb',chars);store.set('xm-gbcur',curId);try{renderMe()}catch(e){}try{if(T.on)townSync()}catch(e){}}
+ if(fresh('lb')>=0){store.set('xm-vsh',[]);try{vsHist()}catch(e){}}}
+/* Sheets turns text such as 1/2, 0800 or 12:30 into dates and numbers; a leading ' keeps it as text (and is taken off again when read) */
+const oddTxt=v=>{const t=String(v??'').trim();return t&&((/\d/.test(t)&&/^[\d\s.,:\/\-+%$年月日時分秒上下午eEaApPmM]+$/.test(t))||/^(true|false)$/i.test(t)||/^[a-z]{3,9}\.? \d{1,4}(,? \d{2,4})?$/i.test(t))};
+const keepTxt=v=>typeof v=='string'&&oddTxt(v)?"'"+v:v,unq=v=>typeof v=='string'&&v[0]=="'"&&oddTxt(v.slice(1))?v.slice(1):v;
+async function pushScores(){if(!syncOn())return syncMsg();if(sync.busy){sync.again=true;return}sync.busy=true;sync.again=false;
  try{const pend=localScores().filter(x=>!x.up);
-  if(pend.length){const r=await fetch(cfg.up.gas,{method:'POST',body:JSON.stringify({token:cfg.up.token,kind:'scores',rows:pend.map(x=>({id:x.id,t:x.t,g:x.g,n:x.n,s:x.s,p:x.p,av:x.av,d:DEV}))})});
-   const j=await r.json().catch(()=>null);if(!j)throw Error('old');if(!j.ok)throw Error(j.error);
-   const sent=new Set(pend.map(x=>x.id)),L=store.get('xm-lb',[]),VS=store.get('xm-vs',[]);[L,VS].forEach(a=>a.forEach(x=>{if(sent.has(x.id))x.up=true}));store.set('xm-lb',L);store.set('xm-vs',VS)}
+  if(pend.length){const j=await jfetch(cfg.up.gas,{method:'POST',body:JSON.stringify({token:cfg.up.token,kind:'scores',rows:pend.map(x=>({id:x.id,t:x.t,g:x.g,n:keepTxt(x.n),s:keepTxt(x.s),p:x.p,av:x.av,d:DEV}))})},30000);
+   if(!j)throw Error('reply');if(!j.ok)throw Error(j.error);
+   const sent=new Set(pend.map(x=>x.id)),L=store.get('xm-lb',[]),VS=store.get('xm-vs',[]),now=Date.now();[L,VS].forEach(a=>a.forEach(x=>{if(sent.has(x.id)){x.up=true;x.upAt=now}}));store.set('xm-lb',L);store.set('xm-vs',VS)}
   const u=cfg.up.gas+(cfg.up.gas.includes('?')?'&':'?')+'token='+encodeURIComponent(cfg.up.token)+'&_='+Date.now();
-  const j=await (await fetch(u)).json().catch(()=>null);if(!j||(j.ok&&!j.v))throw Error('old');if(!j.ok)throw Error(j.error);
-  remote={at:Date.now(),rows:j.rows.map(([id,t,g,n,s,p,av,d])=>{let a=null;try{a=av?JSON.parse(av):null}catch(e){}return{id,t,g,n,s,p:+p||0,av:a,d,up:true}})};store.set('xm-remote',remote);sync.err='';cfgPull();resetPull();try{renderSongs()}catch(e){}try{awRender();if($('#judge').classList.contains('on'))jgStatus()}catch(e){}}
- catch(e){sync.err=e.message=='old'?'Apps Script 是舊版：請到後台複製新程式、重新部署':/token/.test(e.message)?'TOKEN 不對，分數只存在這台電腦':'暫時連不上雲端，分數先存在這台電腦，連上後會自動補傳'}
- finally{sync.busy=false}renderLB()}
-/* admin settings travel through the same cloud sheet as a g:'cfg' row; every device applies the newest one */
-const CFG_KEYS=['t1','t2','date','place','schools','groups','tabs','frames','filters','cd','beauty','sound','music','pop','bgmBar','bgmN','time','lives','tasks','cast'];
-const cfgPick=o=>{const r={};CFG_KEYS.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
-function cfgPush(){if(!syncOn())return;const t=Date.now();store.set('xm-cfgT',t);addRow({g:'cfg',n:'設定',av:{...cfgPick(cfg),tabsKnown:TABS.map(x=>x[0])},t})}
-function cfgPull(){if(!remote)return;let best=null;for(const x of remote.rows)if(x.g=='cfg'&&x.av&&typeof x.av=='object'&&(!best||(+x.t||0)>(+best.t||0)))best=x;
- if(!best||(+best.t||0)<=(+store.get('xm-cfgT',0)||0))return;store.set('xm-cfgT',+best.t);Object.assign(cfg,cfgPick(best.av));{const kn=Array.isArray(best.av.tabsKnown)?best.av.tabsKnown:['photo','make','catch','wheel','cards','vs','town','bye'];TABS.forEach(([k])=>{if(!kn.includes(k)&&!cfg.tabs.includes(k))cfg.tabs.push(k)})}saveCfg();renderBgmBar();
- if(location.hash=='#admin'&&unlocked()){fillAdmin();renderBgmAdmin()}}
+  const j=await jfetch(u,{},30000);if(!j)throw Error('reply');if(j.ok&&!j.v)throw Error('old');if(!j.ok)throw Error(j.error);
+  remote={at:Date.now()+1,rows:j.rows.map(([id,t,g,n,s,p,av,d])=>{let a=null;try{a=av?JSON.parse(av):null}catch(e){}return{id,t,g,n:unq(n),s:unq(s),p:+p||0,av:a,d,up:true}})};store.set('xm-remote',remote);sync.err='';cfgPull();resetPull();retryFail()}
+ catch(e){sync.err=e.message=='old'?'Apps Script 是舊版：請到後台複製新程式、重新部署':/token/.test(e.message)?'TOKEN 不對，分數只存在這台電腦':'暫時連不上雲端，資料先存在這台，連上後會自動補傳'}
+ finally{sync.busy=false;if(sync.again){sync.again=false;setTimeout(pushScores,200)}}
+ renderLB();[()=>renderSongs(),awRender,jgTick,()=>{if(T.on)townSync()},()=>{if($('#admin').classList.contains('on')&&unlocked())renderLines()}].forEach(f=>{try{f()}catch(e){}})}
+/* admin settings travel through the same cloud sheet as g:'cfg' rows. A row holds only what was changed; every device adds the rows up in sheet order */
+const CFG_KEYS=['t1','t2','date','place','schools','groups','tabs','frames','filters','cd','beauty','sound','music','pop','bgmN','time','lives','tasks','cast','castV'];
+const cfgPick=(o,keys=CFG_KEYS)=>{const r={};keys.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
+let cfgSeen=store.get('xm-cfgId',null);
+function cfgPush(keys=CFG_KEYS){if(!syncOn())return;addRow({g:'cfg',n:'設定',av:{...cfgPick(cfg,keys),tabsKnown:TABS.map(x=>x[0])}})}
+function cfgPull(){if(!remote||localScores().some(x=>x.g=='cfg'&&!x.up))return;let last=null,kn=null;const m={};
+ for(const x of remote.rows)if(x.g=='cfg'&&x.av&&typeof x.av=='object'){last=x;Object.assign(m,cfgPick(x.av));if(x.av.tabs)kn=Array.isArray(x.av.tabsKnown)?x.av.tabsKnown:['photo','make','catch','wheel','cards','vs','town','bye']}
+ if(!last||last.id===cfgSeen)return;cfgSeen=last.id;store.set('xm-cfgId',cfgSeen);if(m.cast&&!m.castV){m.cast=addHZ(m.cast);m.castV=0}
+ Object.assign(cfg,m);if(m.tabs)TABS.forEach(([k])=>{if(!kn.includes(k)&&!cfg.tabs.includes(k))cfg.tabs.push(k)});saveCfg();renderBgmBar();
+ if(location.hash=='#admin'&&unlocked()&&!Object.keys(admDiff()).length){fillAdmin();renderBgmAdmin()}}
+/* another tab of this browser changed something */
+addEventListener('storage',e=>{if(e.key=='xm-cfg'&&e.newValue){Object.assign(cfg,store.get('xm-cfg',{}));cfgVer++;applyCfg();renderBgmBar()}
+ else if(e.key=='xm-gb'){chars=(store.get('xm-gb',[])||[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),a:fixGB(x.a)}));renderMe()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncOn())pushScores()});addEventListener('online',()=>pushScores());
 function syncMsg(){let t='';if(syncOn()){if(sync.err)t=sync.err;else if(remote){const d=new Date(remote.at),n=new Set(remote.rows.map(r=>r.d)).size;t=`已合併 ${n} 台電腦的分數・${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} 更新`}else t='連線中…'}
  document.querySelectorAll('.syncMsg').forEach(el=>{el.textContent=t;el.hidden=!t;el.classList.toggle('bad',!!sync.err)});const a=$('#a_syncMsg');if(a)a.textContent=syncOn()?t:'要先選「直接傳 Google 雲端」並填好網址才會合併'}
 /* phones check the cloud less often so a room full of them stays within Apps Script's limits */
-setInterval(()=>{if(syncOn()&&!document.hidden)pushScores()},matchMedia('(pointer:coarse)').matches?20000:10000);
+setInterval(()=>{if(syncOn()&&!document.hidden&&!sync.busy)pushScores()},matchMedia('(pointer:coarse)').matches?20000:10000);
 const teamTot=()=>{const all=allScores();return teams().map(s=>({s,p:all.filter(x=>x.s==s).reduce((a,b)=>a+(+b.p||0),0)}))};
 function renderLB(){const all=allScores(),lb=all.filter(x=>x.g=='catch'),tot=teamTot().map(x=>x.p),mx=Math.max(1,...tot);
  $('#bars').innerHTML=$('#vBars').innerHTML=teams().map((s,i)=>`<div class="bar"><span>${esc(s)}</span><i style="width:${tot[i]/mx*100}%;background:${teamCol(s)}"></i><span>${tot[i]}</span></div>`).join('');
@@ -1572,7 +1620,7 @@ function giftBlk(c,x,y,w,col,h=10){x=Math.round(x);y=Math.round(y);w=Math.round(
 const vBeep=(n,d=.12,v=.12)=>sfx([n],0,'square',v,d);
 /* ---- setup screen ---- */
 function vsSetup(){$('#vGames').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.g==V.game);b.onclick=()=>{V.game=b.dataset.g;store.set('xm-vsg',V.game);vsSetup();vsIdle()}});
- $('#vHow').innerHTML=VGAME[V.game].how;
+ $('#vHow').innerHTML=TOUCH?VGAME[V.game].how.replace('<b>狂按自己的鍵</b>','<b>狂點畫面下面自己的顏色</b>').replace('按<b>自己的鍵</b>（或空白鍵）','點<b>畫面下面自己的顏色</b>'):VGAME[V.game].how;
  $('#vN').innerHTML=[1,2,3,4].map(n=>`<button data-torn="paper" data-n="${n}" aria-pressed="${V.n==n}">${n==1?'1 人挑戰':n+' 人'}</button>`).join('');torn($('#vN'));
  $('#vN').querySelectorAll('button').forEach(b=>b.onclick=()=>{V.n=+b.dataset.n;store.set('xm-vsn',V.n);vsSetup();vsIdle()});
  $('#vPl').innerHTML=[...Array(V.n)].map((_,i)=>{const p=V.pl[i]||{};return `<div class="pr"><span class="kc" style="background:${VCOL[i]}">${VKEY[i][1]}</span><input data-i="${i}" maxlength="8" placeholder="${i+1}P 名字（可不填）" value="${esc(p.name||'')}" aria-label="${i+1}P 名字"><select data-i="${i}" aria-label="${i+1}P 學校"><option value="">選學校</option>${teams().map(s=>`<option value="${esc(s)}"${p.school==s?' selected':''}>${esc(s)}</option>`).join('')}</select></div>`}).join('');
@@ -1585,7 +1633,7 @@ function vsQuit(){if(!V.run)return;V.run=false;cancelAnimationFrame(vraf);$('#vP
 $('#vStart').onclick=()=>{const ps=[...Array(V.n)].map((_,i)=>({i,name:(V.pl[i]?.name||'').trim()||`${i+1}P`,school:V.pl[i]?.school||'',col:VCOL[i],key:VKEY[i][0]}));
  const miss=ps.filter(p=>!teams().includes(p.school));if(miss.length){toast(miss.map(p=>p.i+1+'P').join('、')+' 還沒選學校');return}
  audio();document.activeElement?.blur();V.players=ps;vsBegin()};
-function vsBegin(){$('#vOver').hidden=true;$('#vEnd').hidden=true;V.run=true;V.pops=[];V.last=performance.now();
+function vsBegin(){vT.forEach(clearTimeout);vT=[];if(SMALL())vc.parentElement.scrollIntoView({block:'center'});$('#vOver').hidden=true;$('#vEnd').hidden=true;V.run=true;V.pops=[];V.last=performance.now();
  $('#vPads').innerHTML=V.players.map(p=>`<button data-i="${p.i}" style="background:${p.col}">${p.i+1}P ${esc(p.name)}</button>`).join('');
  $('#vPads').querySelectorAll('button').forEach(b=>b.onpointerdown=e=>{e.preventDefault();vsPress(+b.dataset.i)});
  if(V.game=='race')raceInit();else towerInit();cancelAnimationFrame(vraf);vraf=requestAnimationFrame(vtick)}
@@ -1610,9 +1658,9 @@ function vsEnd(rank){V.run=false;$('#vPads').innerHTML='';sfxEnd(true);
  else rank.forEach((p,k)=>{p.pts=VPTS[k]||0;if(p.pts)vs.push({id:uid(),g:V.game,n:p.name,s:p.school,p:p.pts,t})});
  store.set('xm-vs',vs);pushScores();const unit=V.game=='race'?' 秒':' 層';
  const h=store.get('xm-vsh',[]);h.unshift({g:V.game,w:p0.name,s:p0.school,t,solo:solo?stat+unit:''});store.set('xm-vsh',h.slice(0,30));renderLB();vsHist();
- setTimeout(()=>{if(V.run)return;$('#vEndT').textContent=solo?`${p0.name}：${stat}${unit}`:`${p0.name} 贏了！`;
-  $('#vRank').innerHTML=rank.map((p,k)=>`<li><span>${solo?'加分':'第 '+(k+1)}</span><span>${esc(p.name)}（${esc(p.school)}）</span><b>${p.pts?'+'+p.pts:''}</b></li>`).join('');$('#vEnd').hidden=false},1200);
- const blocks=V.game=='tower'?V.blocks.slice(1).slice(-9):[];setTimeout(()=>{if(!V.run)vsCard(rank,solo,stat,best,blocks)},2000)}
+ vT.push(setTimeout(()=>{if(V.run)return;$('#vEndT').textContent=solo?`${p0.name}：${stat}${unit}`:`${p0.name} 贏了！`;
+  $('#vRank').innerHTML=rank.map((p,k)=>`<li><span>${solo?'加分':'第 '+(k+1)}</span><span>${esc(p.name)}（${esc(p.school)}）</span><b>${p.pts?'+'+p.pts:''}</b></li>`).join('');$('#vEnd').hidden=false},1200));
+ const blocks=V.game=='tower'?V.blocks.slice(1).slice(-9):[];vT.push(setTimeout(()=>{if(!V.run)vsCard(rank,solo,stat,best,blocks)},2000))}
 /* story-size sheet for a versus round */
 function vsCard(rank,solo,stat,best,blocks){const p0=rank[0],race=V.game=='race',gname=VGAME[V.game].name;
  const hero=sz=>{const B=document.createElement('canvas');B.width=B.height=sz;const b=B.getContext('2d');b.imageSmoothingEnabled=false;
@@ -1654,10 +1702,10 @@ function raceText(){const lh=laneH();
  V.players.forEach((p,i)=>{const y=(raceTop+i*lh)*3;ptx(vg,`${p.i+1}P ${p.name}`,16,y+22,22,INK,'left',WHITE);
   if(p.fin){const k=V.order.indexOf(p)+1;ptx(vg,`第 ${k}`,(FIN-6)*3,y+lh*1.5,32,k==1?RED:INK,'right',WHITE)}
   if(p.ef>0)ptx(vg,'太早了！',(40+p.x)*3,y+lh*1.5,28,RED,'center',WHITE)});
- if(V.phase=='idle')ptx(vg,'按「開始」後數 3 秒，狂按自己的鍵！',450,54,26,INK,'center',WHITE);
+ if(V.phase=='idle')ptx(vg,TOUCH?'按「開始」後數 3 秒，狂點自己的顏色！':'按「開始」後數 3 秒，狂按自己的鍵！',450,54,26,INK,'center',WHITE);
  else if(V.phase=='count')ptx(vg,V.cd>3?'準備…':String(Math.ceil(V.cd)),450,300,V.cd>3?60:150,RED,'center',WHITE);
  else if(V.phase=='go'&&V.t<.8)ptx(vg,'衝！',450,300,150,RED,'center',WHITE);
- else ptx(vg,V.phase=='go'?'狂按自己的鍵！':'',450,54,30,INK,'center',WHITE)}
+ else ptx(vg,V.phase=='go'?(TOUCH?'狂點下面自己的顏色！':'狂按自己的鍵！'):'',450,54,30,INK,'center',WHITE)}
 /* ---- gift tower ---- */
 const BH=10,GROUND=184;
 function towerInit(idle){V.phase=idle?'idle':'aim';V.blocks=[{x:110,w:80,col:'#a0703f'}];V.debris=[];V.cam=0;V.side=false;V.elim=[];V.players.forEach(p=>p.out=false);V.turn=0;V.settle=0;
@@ -1687,9 +1735,9 @@ function towerDraw(){const c=vl;c.imageSmoothingEnabled=false;
   c.fillStyle=YEL;c.fillRect(Math.round(V.mx+V.mw/2)-2,y-2,2,2);c.fillRect(Math.round(V.mx+V.mw/2)+1,y-2,2,2)}
  $('#vPads').querySelectorAll('button').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('turn',V.game=='tower'&&i==V.turn&&V.phase=='aim');b.style.visibility=V.game=='tower'&&V.players[i]?.out?'hidden':''})}
 function towerText(){const lvl=V.blocks.length-1;ptx(vg,`${lvl} 層`,24,36,30,INK,'left',WHITE);
- if(V.phase=='idle')ptx(vg,'輪流按自己的鍵放禮物，沒疊到就出局！',450,36,26,INK,'center',WHITE);
+ if(V.phase=='idle')ptx(vg,TOUCH?'輪流點自己的顏色放禮物，沒疊到就出局！':'輪流按自己的鍵放禮物，沒疊到就出局！',450,36,26,INK,'center',WHITE);
  else if(V.phase=='aim'||V.phase=='settle'){const p=V.players[V.turn];ptx(vg,`輪到 ${p.i+1}P ${p.name}`,450,36,34,p.col==YEL?INK:p.col,'center',WHITE);
-  if(V.phase=='aim')ptx(vg,`按 ${VKEY[p.i][1]}`,(V.mx+V.mw/2)*3,(towerY(V.blocks.length)-14)*3-26,24,INK,'center',WHITE)}
+  if(V.phase=='aim')ptx(vg,TOUCH?'點下面':`按 ${VKEY[p.i][1]}`,(V.mx+V.mw/2)*3,(towerY(V.blocks.length)-14)*3-26,24,INK,'center',WHITE)}
  const out=V.players.filter(p=>p.out);if(out.length)ptx(vg,'出局：'+out.map(p=>p.name).join('、'),876,36,20,INK,'right',WHITE)}
 
 /* ===== gingerbread village: everyone made today wanders a snowy night scene and does random little things =====
@@ -1760,7 +1808,8 @@ function townBg(){if(T.bg)return T.bg;const cv=document.createElement('canvas');
  return T.bg=cv}
 /* who lives here: gingerbreads made on this computer plus any seen in the shared scores (catch rounds and new makes) */
 function townFolk(){const map=new Map();
- allScores().forEach(x=>{if(!isGB(x.av))return;const key=x.g=='gb'?String(x.id).split('_').slice(0,3).join('_'):'s'+x.n+JSON.stringify(x.av);const o=map.get(key);if(!o||(x.t||0)>=(o.t||0))map.set(key,{key,a:fixGB(x.av),name:x.n,t:x.t||0})});
+ const own=new Set(chars.map(c=>c.name)),all=allScores();all.forEach(x=>{if(x.g=='gb')own.add(String(x.n))});
+ all.forEach(x=>{if(!isGB(x.av)||(x.g!='gb'&&own.has(String(x.n))))return;const key=x.g=='gb'?String(x.id).split('_').slice(0,3).join('_'):'s'+x.n+JSON.stringify(x.av);const o=map.get(key);if(!o||(x.t||0)>=(o.t||0))map.set(key,{key,a:fixGB(x.av),name:x.n,t:x.t||0})});
  chars.forEach(ch=>{const key=`gb_${DEV}_${ch.id}`;map.set(key,{key,a:ch.a,name:ch.name,t:Date.now()})});
  // the same look and name counts once
  const seen=new Set(),out=[];[...map.values()].sort((a,b)=>b.t-a.t).forEach(f=>{const k=f.name+JSON.stringify(f.a);if(!seen.has(k)){seen.add(k);out.push(f)}});
@@ -1857,13 +1906,14 @@ const userLines=()=>{const all=allScores(),hide=new Set(all.filter(x=>x.g=='hide
 let lastLine='',lineT=0;
 function pickLine(){const ul=userLines();let s;for(let k=0;k<5;k++){s=ul.length&&Math.random()<.5?ul[Math.floor(Math.random()*ul.length)].txt:tLine(MEME);if(s!==lastLine)break}return lastLine=s}
 /* ===== 點歌: requests are g:'song' rows (n = title, s = who, av = {yt}); staff mark them played with g:'songdone' rows and remove them with g:'hide' */
-const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);return m?m[1]:''};
+const cutS=(t,n)=>{let o='';for(const ch of t){if((o+ch).length>n)break;o+=ch}return o};
+const ytId=u=>{if(!/youtu\.?be/i.test(String(u||'')))return '';const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);return m?m[1]:''};
 let songT=0;
 function songs(){const all=allScores(),hide=new Set(all.filter(x=>x.g=='hide').map(x=>String(x.n))),done=new Set(all.filter(x=>x.g=='songdone').map(x=>String(x.n)));
  return all.filter(x=>x.g=='song'&&!hide.has(String(x.id))).sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>({id:String(x.id),title:String(x.n||''),who:String(x.s||''),yt:x.av&&typeof x.av.yt=='string'?x.av.yt:'',done:done.has(String(x.id))}))}
 const songUrl=x=>x.yt?'https://www.youtube.com/watch?v='+x.yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(x.title);
 function renderSongs(fresh){const el=$('#songList');if(!el)return;
- if(fresh||!$('#songWho').options.length){const cur=$('#songWho').value||curChar()?.name||'';const ns=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean).map(short2))];if(cur&&!ns.includes(cur))ns.push(cur);
+ if(fresh||!$('#songWho').options.length){const cur=$('#songWho').value||curChar()?.name||'';const ns=castNames();if(cur&&!ns.includes(cur))ns.push(cur);
   $('#songWho').innerHTML='<option value="">你的名字</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#songWho').value=cur}
  const L=songs(),staff=unlocked();$('#songStaff').hidden=!staff;
   el.innerHTML=L.length?L.map((x,i)=>`<li class="${x.done?'done':''}${SA.cur&&SA.cur.id==x.id?' playing':''}"><span class="no">${i+1}</span><span class="ti">${esc(x.title)}${x.yt?' ▶':''}</span><span class="who">${esc(x.who)} 點的</span><span class="st">${SA.cur&&SA.cur.id==x.id?'正在播':x.done?'播過了':x.yt?'排隊中':'沒有連結'}</span>${staff?`<span class="row">${x.yt?`<button type="button" data-torn="yel" data-play="${esc(x.id)}">現在播</button>`:`<a class="btn small" data-torn="paper" href="${esc(songUrl(x))}" target="_blank" rel="noopener">搜尋</a>`}${x.done?'':`<button type="button" data-torn="paper" data-done="${esc(x.id)}">播過了</button>`}<button type="button" data-torn="paper" data-del="${esc(x.id)}">刪除</button></span>`:''}</li>`).join(''):'<li class="small">還沒有人點歌，第一首給你點！</li>';
@@ -1876,91 +1926,121 @@ $('#songF').onsubmit=async e=>{e.preventDefault();const who=$('#songWho').value,
  if(!who){$('#songWho').focus();toast('先選你的名字');return}if(!yt){$('#songU').focus();toast(u?'這不像 YouTube 連結':'貼上 YouTube 連結');return}
  if(Date.now()-songT<15000){toast('慢一點，等幾秒再點下一首');return}songT=Date.now();
  if(!title){try{const ac=new AbortController();setTimeout(()=>ac.abort(),3500);const j=await (await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+yt),{signal:ac.signal})).json();title=String(j.title||'')}catch(err){}}
- addRow({g:'song',n:(title||'YouTube 歌曲').slice(0,40),s:who,av:{yt}});$('#songT').value='';$('#songU').value='';renderSongs();toast('點好了！')};
+ addRow({g:'song',n:cutS(title||'YouTube 歌曲',38),s:who,av:{yt}});$('#songT').value='';$('#songU').value='';renderSongs();toast('點好了！')};
 /* auto play on the staff computer: an embedded YouTube player works through the queue in order */
-const SA={on:false,cur:null,ready:false,p:null,load:null};
-const ytLoad=()=>SA.load??=new Promise(res=>{window.onYouTubeIframeAPIReady=res;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>toast('載入不了 YouTube 播放器，請確認網路');document.head.appendChild(sc)});
-async function saStart(x){SA.on=true;$('#songPlayer').hidden=false;$('#songAuto').textContent='停止自動播放';try{bgmStop()}catch(e){}
- await ytLoad();if(!SA.p)await new Promise(res=>{SA.p=new YT.Player('ytBox',{width:'100%',height:'100%',playerVars:{autoplay:1,rel:0,playsinline:1},
-  events:{onReady:()=>{SA.ready=true;res()},onStateChange:ev=>{if(ev.data===YT.PlayerState.ENDED)saDone()},onError:()=>{toast('這首不能在這裡播，跳過');saDone()}}})});
- x?saPlay(x):saNext()}
+const SA={on:false,cur:null,ready:false,p:null,load:null,mk:null,req:0};
+const ytLoad=()=>window.YT?.Player?Promise.resolve():SA.load??=new Promise((res,rej)=>{window.onYouTubeIframeAPIReady=res;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=rej;document.head.appendChild(sc);setTimeout(rej,15000)});
+function saStop(){SA.req++;SA.on=false;try{SA.p&&SA.p.stopVideo()}catch(e){}SA.cur=null;$('#songAuto').textContent='開始自動播放';$('#songNow').textContent='已停止'}
+async function saStart(x){if(BY.on)return;const q=++SA.req;SA.on=true;$('#songPlayer').hidden=false;$('#songAuto').textContent='停止自動播放';try{bgmStop();stopMusic()}catch(e){}
+ try{await ytLoad();await(SA.mk??=new Promise((res,rej)=>{SA.p=new YT.Player('ytBox',{width:'100%',height:'100%',playerVars:{autoplay:1,rel:0,playsinline:1},
+  events:{onReady:()=>{SA.ready=true;res()},onStateChange:ev=>{if(ev.data===YT.PlayerState.ENDED)saDone()},onError:()=>{if(!SA.on)return;toast('這首不能在這裡播，跳過');saDone()}}});setTimeout(rej,15000)}))}
+ catch(e){SA.load=null;SA.mk=null;if(SA.p&&!SA.ready){try{SA.p.destroy()}catch(e){}SA.p=null;if(!$('#ytBox'))$('#songPlayer').innerHTML='<div id="ytBox"></div>'}if(q==SA.req){saStop();toast('載入不了 YouTube 播放器，請確認網路後再按一次')}return}
+ if(q!=SA.req||!SA.on)return;x?saPlay(x):saNext()}
 function saPlay(x){SA.cur=x;SA.p.loadVideoById(x.yt);$('#songNow').textContent=`正在播：${x.title}（${x.who} 點的）`;renderSongs()}
-function saNext(){if(!SA.on||!SA.ready)return;const x=songs().find(s=>!s.done&&s.yt);if(!x){SA.cur=null;$('#songNow').textContent='都播完了，等大家點新的歌';return}saPlay(x)}
+function saNext(){if(!SA.on||!SA.ready)return;const x=songs().find(s=>!s.done&&s.yt);if(!x){SA.cur=null;try{SA.p.stopVideo()}catch(e){}$('#songNow').textContent='都播完了，等大家點新的歌';return}saPlay(x)}
 function saDone(){const x=SA.cur;SA.cur=null;if(x)addRow({g:'songdone',n:x.id});renderSongs()}
-$('#songAuto').onclick=()=>{if(SA.on){SA.on=false;try{SA.p&&SA.p.pauseVideo()}catch(e){}SA.cur=null;$('#songAuto').textContent='開始自動播放';$('#songNow').textContent='已停止';renderSongs();return}saStart()};
+$('#songAuto').onclick=()=>{if(SA.on){saStop();renderSongs();return}saStart()};
 $('#songSkip').onclick=()=>{if(SA.on&&SA.cur)saDone()};
 /* ===== 程序 (big screen): schedule with now/next, contest intro, countdown, judging and award reveal, title cards, blessing cards ===== */
 const FLOW=[['19:00','20:00','前置準備','場地佈置、道具及材料準備','全體工作人員',''],['20:00','20:30','自由入場','領取名牌、繳交禮物、自由用餐及聊天','全體人員','title'],
  ['20:30','20:35','活動開場','開場致詞、活動介紹','怡如','title'],['20:35','20:40','比賽準備','兩人一組、發放材料、規則說明','怡如','intro'],
  ['20:40','21:00','聖誕違建盃','限時20分鐘製作薑餅屋','全體參賽者','timer'],['21:00','21:10','評選及頒獎','作品評分、公布五大獎項','評審、怡如','award'],
  ['21:10','21:30','交換禮物','抽籤、命名介紹、拆禮物','怡如、姵螢','wheel'],['21:30','21:45','活動總結','結語','哥姐','title'],
- ['21:45','22:25','大家談','分享近況、趣事、煩惱及心得','敬淙、浩宇','title'],['22:25','22:35','祝福卡','領取卡片、閱讀祝福、猜測作者','怡如、姵螢','title'],
+ ['21:45','22:25','大家談','分享近況、趣事、煩惱及心得','敬淙、浩宇','title'],['22:25','22:35','神秘環節','敬請期待','怡如、姵螢','card'],
  ['22:35','22:50','場地復原','清潔場地、桌椅復位','全體人員','']];
 const FTABS=[['sched','程序表'],['intro','薑餅屋說明'],['timer','計時'],['award','評分頒獎']];
 const JUDGES=['至凌','宜萱','世賢','芷萱','乙惠'];
 const AWARDS=[['最佳違建獎','造型荒謬程度、創意及突破常規'],['最佳糖霜獎','糖霜技巧、線條及細節'],['最佳裝飾獎','色彩搭配、裝飾及整體美感'],['最佳薑薑薑薑','整體創意、特色及驚喜程度'],['最佳安全獎','結構穩定性、完整度及牢固程度']];
-const GROUPS=[['第一組','潘潘、曹克之'],['第二組','張瑀婕、高嘉音'],['第三組','李淯瑋、張紜榕'],['第四組','王語涵、蔡崴仲'],['第五組','陳宣翊、莊宇揚']];
-const HOUSE_GRP=[['第一組','潘潘、曹克之','呂綺恩'],['第二組','張瑀婕、高嘉音','林怡如'],['第三組','李淯瑋、張紜榕','謝姵螢'],['第四組','王語涵、蔡崴仲','陳敬淙'],['第五組','陳宣翊、莊宇揚','林浩宇'],['哥姐','自由參加','']];
+const GROUPS=[['第一組','潘潘、克之'],['第二組','瑀婕、嘉音'],['第三組','淯瑋、紜榕'],['第四組','語涵、崴仲'],['第五組','宣翊、宇揚']];
+const HOUSE_GRP=[['第一組','潘潘、克之','綺恩'],['第二組','瑀婕、嘉音','怡如'],['第三組','淯瑋、紜榕','姵螢'],['第四組','語涵、崴仲','敬淙'],['第五組','宣翊、宇揚','浩宇'],['哥姐','自由參加','']];
 const TALK_GRP=[['A 組',[['桌長','浩宇'],['臺藝','綺恩、潘潘、瑀婕、紜榕、嘉音、淯瑋、宣翊、克之、冠甫'],['哥姐','世賢、宜萱、至凌、凱傑'],['小幫手','懷哲']]],
  ['B 組',[['桌長','敬淙'],['致理','崴仲、佩綺、語涵、姵螢'],['板聯','怡如'],['亞東','宇揚'],['哥姐','芷萱、宇東、劉諭、浩維、乙惠']]]];
 const grpHTML=(name,lines)=>`<div class="grp" data-torn="paper"><b>${esc(name)}</b>${lines.map(([k,v])=>`<p>${k?`<i>${esc(k)}</i>`:''}${esc(v)}</p>`).join('')}</div>`;
 function grpFill(){$('#introGrp').innerHTML=HOUSE_GRP.map(([n,m,a])=>grpHTML(n,a?[['',m],['小天使',a]]:[['',m]])).join('')}
-let flowV='sched';
+let flowV=ses.get('xm-flow','sched');
+/* results and secret cards need the staff password first; afterwards the page comes back to where it was */
+let backTo=null;function needStaff(){if(unlocked())return true;toast('工作人員請先輸入密碼');backTo=location.hash.slice(1)||'flow';location.hash='admin';return false}
 const hm=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
-function flowShow(k){flowV=k;FTABS.forEach(([t])=>{const b=$('#ft-'+t);if(b)b.setAttribute('aria-pressed',t==k||(k=='title'&&false))});
- ['sched','intro','timer','award','title','card'].forEach(t=>$('#fv-'+t).hidden=t!=k);if(k=='sched')schedRender();if(k=='award')awRender();if(k=='card'&&!CD.list)cdNext();window.scrollTo(0,$('#flow').offsetTop-10)}
+function flowShow(k){if(k=='card'&&!needStaff())return;flowV=k;if(FTABS.some(([t])=>t==k))ses.set('xm-flow',k);FTABS.forEach(([t])=>{const b=$('#ft-'+t);if(b)b.setAttribute('aria-pressed',t==k||(k=='title'&&false))});
+ ['sched','intro','timer','award','title','card'].forEach(t=>$('#fv-'+t).hidden=t!=k);if(k=='sched')schedRender();if(k=='award')awRender();if(k=='card'&&!CD.list)cdNext();window.scrollTo(0,$('#flow').offsetTop-10);if(k=='sched')(document.fonts?.ready||Promise.resolve()).then(()=>setTimeout(()=>{if(flowV!='sched'||!$('#flow').classList.contains('on'))return;const li=$('#sched li.now')||$('#sched li.next');if(li&&li.getBoundingClientRect().bottom>innerHeight)li.scrollIntoView({block:'center'})},80))}
 function flowRender(){grpFill();if(!$('#flowTabs').children.length){$('#flowTabs').innerHTML=FTABS.map(([t,n])=>`<button type="button" data-torn="paper" id="ft-${t}">${n}</button>`).join('');torn($('#flowTabs'));FTABS.forEach(([t])=>$('#ft-'+t).onclick=()=>flowShow(t))}
  flowShow(flowV)}
 function schedRender(){const d=new Date(),now=d.getHours()*60+d.getMinutes();let nextI=FLOW.findIndex(f=>hm(f[0])>now);
  $('#sched').innerHTML=FLOW.map((f,i)=>{const a=hm(f[0]),b=hm(f[1]),cl=now>=a&&now<b?'now':i==nextI?'next':now>=b?'past':'';
   return `<li class="${cl}${f[5]?' go':''}" data-i="${i}"><span class="tm">${f[0]}～${f[1]}</span><span class="it">${esc(f[2])}${cl=='now'?'<span class="tag">進行中</span>':cl=='next'?'<span class="tag">下一個</span>':''}</span><span>${esc(f[3])}</span><span class="small">${esc(f[4])}</span></li>`}).join('');
  $('#sched').querySelectorAll('li.go').forEach(li=>li.onclick=()=>{const f=FLOW[+li.dataset.i];if(f[5]=='wheel'){location.hash='wheel';return}
-  if(f[5]=='title'){$('#tcName').textContent=f[2];$('#tcTime').textContent=`${f[0]}～${f[1]}`+(f[4]?`　${f[4]}`:'');$('#tcGrp').innerHTML=f[2]=='大家談'?TALK_GRP.map(([n,l])=>grpHTML(n,l)).join(''):''}if(f[5]=='timer')tmSet(20,f[2]);flowShow(f[5])})}
+  if(f[5]=='title'){$('#tcName').textContent=f[2];$('#tcTime').textContent=`${f[0]}～${f[1]}`+(f[4]?`　${f[4]}`:'');$('#tcGrp').innerHTML=f[2]=='大家談'?TALK_GRP.map(([n,l])=>grpHTML(n,l)).join(''):''}if(f[5]=='timer'&&!tmBusy())tmSet(20,f[2]);flowShow(f[5])})}
 setInterval(()=>{if($('#flow').classList.contains('on')&&flowV=='sched')schedRender()},30000);
 $('#flowFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
 /* countdown */
 const TM={total:1200,left:1200,run:false,last:0,warned:new Set()};
+/* started and not finished: opening the timer again must not reset it */
+const tmBusy=()=>TM.run||(TM.left>0&&TM.left<TM.total);
+const tmSave=()=>store.set('xm-tm',{total:TM.total,left:TM.left,run:TM.run,at:Date.now(),title:$('#tmTitle').textContent});
+function tmLoad(){const o=store.get('xm-tm',null);if(!o||!(o.total>0))return;const left=o.run?o.left-(Date.now()-o.at)/1000:o.left;if(left<-600||Date.now()-o.at>4*3600e3)return;
+ TM.total=o.total;TM.left=Math.max(0,left);TM.run=o.run&&left>0;TM.last=performance.now();[300,60].forEach(x=>{if(TM.left<=x)TM.warned.add(x)});$('#tmMin').value=Math.round(o.total/60);if(o.title)$('#tmTitle').textContent=o.title;tmDraw()}
+/* the timer's bells ring even when game sounds are off */
+const bellFx=(...a)=>{const c=cfg.sound;cfg.sound=true;try{sfx(...a)}finally{cfg.sound=c}};
+function tmWarn(was){[[300,'剩 5 分鐘！'],[60,'剩最後 1 分鐘！']].forEach(([s,msg])=>{if(was>s&&TM.left<=s&&TM.left>0&&!TM.warned.has(s)){TM.warned.add(s);toast(msg);bellFx(['G5','C6','G5','C6'],.14,'square',.12,.12)}});
+ if(TM.left<=0&&was>0){TM.left=0;TM.run=false;bellFx(['C6','E6','G6','C7','G6','C7','G6','C7'],.13,'square',.14,.2);toast('時間到！');tmSave()}}
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)};
 function tmDraw(){const c=$('#tmClock');c.textContent=mmss(TM.left);c.classList.toggle('low',TM.left<=60&&TM.left>0);c.classList.toggle('end',TM.left<=0);$('#tmGo').textContent=TM.run?'暫停':TM.left<=0?'時間到':'開始'}
-function tmSet(min,title){TM.total=min*60;TM.left=TM.total;TM.run=false;TM.warned=new Set();$('#tmMin').value=min;if(title)$('#tmTitle').textContent=title;tmDraw()}
+function tmSet(min,title){TM.total=min*60;TM.left=TM.total;TM.run=false;TM.warned=new Set();$('#tmMin').value=min;if(title)$('#tmTitle').textContent=title;tmDraw();tmSave()}
 setInterval(()=>{if(!TM.run)return;const t=performance.now(),dt=(t-TM.last)/1000;TM.last=t;const was=TM.left;TM.left-=dt;
- [[300,'剩 5 分鐘！'],[60,'剩最後 1 分鐘！']].forEach(([s,msg])=>{if(was>s&&TM.left<=s&&!TM.warned.has(s)){TM.warned.add(s);toast(msg);sfx(['G5','C6','G5','C6'],.14,'square',.12,.12)}});
- if(TM.left<=0){TM.left=0;TM.run=false;sfx(['C6','E6','G6','C7','G6','C7','G6','C7'],.13,'square',.14,.2);toast('時間到！')}tmDraw()},200);
-$('#tmGo').onclick=()=>{if(TM.left<=0)return;TM.run=!TM.run;TM.last=performance.now();tmDraw()};
+ tmWarn(was);tmDraw()},200);
+$('#tmGo').onclick=()=>{if(TM.left<=0)return;TM.run=!TM.run;TM.last=performance.now();tmDraw();tmSave()};
 $('#tmReset').onclick=()=>tmSet(Math.max(1,+$('#tmMin').value||20));
-$('#tmMin').onchange=()=>tmSet(Math.max(1,Math.min(120,+$('#tmMin').value||20)));
-$('#tmPlus').onclick=()=>{TM.left+=60;TM.warned.forEach(s=>{if(TM.left>s)TM.warned.delete(s)});tmDraw()};
-$('#tmMinus').onclick=()=>{TM.left=Math.max(0,TM.left-60);tmDraw()};
-$('#tmBgm').onclick=()=>bgmPlay('game');
-$('#introGo').onclick=()=>{tmSet(20,'聖誕違建盃');flowShow('timer');TM.run=true;TM.last=performance.now();tmDraw()};
+$('#tmMin').onchange=()=>{if(tmBusy()){$('#tmMin').value=Math.round(TM.total/60);toast('正在倒數，先按「重來」再改，或用＋1／－1 分鐘');return}tmSet(Math.max(1,Math.min(120,+$('#tmMin').value||20)))};
+$('#tmPlus').onclick=()=>{TM.left+=60;TM.warned.forEach(s=>{if(TM.left>s)TM.warned.delete(s)});tmDraw();tmSave()};
+$('#tmMinus').onclick=()=>{const was=TM.left;TM.left=Math.max(0,TM.left-60);tmWarn(was);tmDraw();tmSave()};
+$('#tmBgm').onclick=()=>BGM.on=='game'?bgmStop():bgmPlay('game');
+$('#introGo').onclick=()=>{if(tmBusy()){flowShow('timer');toast('倒數已經開始了');return}tmSet(20,'聖誕違建盃');flowShow('timer');TM.run=true;TM.last=performance.now();tmDraw();tmSave()};
+tmLoad();
 /* judging: each judge sends one g:'score' row (n = judge, av = {v: [group][award]}); the newest row of each judge counts */
-function scoreBy(){const m=new Map();allScores().filter(x=>x.g=='score'&&JUDGES.includes(String(x.n))&&x.av&&Array.isArray(x.av.v)).forEach(x=>{const o=m.get(String(x.n));if(!o||(+x.t||0)>=(+o.t||0))m.set(String(x.n),x)});return m}
+function scoreBy(){const m=new Map();allScores().filter(x=>x.g=='score'&&JUDGES.includes(String(x.n))&&x.av&&Array.isArray(x.av.v)).forEach(x=>m.set(String(x.n),x));return m}
+const blanks=v=>GROUPS.reduce((n,g,gi)=>n+AWARDS.filter((a,ai)=>!+((v||[])[gi]||[])[ai]).length,0);
 const awTot=(m,a,g)=>[...m.values()].reduce((s,x)=>s+(+((x.av.v[g]||[])[a])||0),0);
-const AW={i:-1,shown:false};
-function awRender(){if(!$('#awJudges'))return;const m=scoreBy();
- $('#awJudges').innerHTML=JUDGES.map(j=>`<li class="${m.has(j)?'ok':''}">${esc(j)} ${m.has(j)?'已送出':'還沒送'}</li>`).join('');
+/* m = the scores as they were when the ceremony started, so a late change cannot alter awards half way */
+const AW={i:-1,shown:false,busy:false,m:null,arm:0};{const o=ses.get('xm-aw',null);if(o&&o.i>=0&&o.i<AWARDS.length&&Array.isArray(o.m))Object.assign(AW,{i:o.i,shown:!!o.shown,m:new Map(o.m)})}
+const awSave=()=>ses.set('xm-aw',AW.i<0?null:{i:AW.i,shown:AW.shown,m:[...(AW.m||[])]});
+function awHold(ms){AW.busy=true;$('#awNext').disabled=$('#awPrev').disabled=true;setTimeout(()=>{AW.busy=false;$('#awNext').disabled=false;$('#awPrev').disabled=AW.i<1},ms)}
+function awRender(){if(!$('#awJudges'))return;const m=scoreBy();if(AW.i>=0&&$('#awShow').hidden){$('#awWait').hidden=true;$('#awShow').hidden=false;awStep()}
+ $('#awJudges').innerHTML=JUDGES.map(j=>{const b=m.has(j)?blanks(m.get(j).av.v):0;return `<li class="${m.has(j)&&!b?'ok':''}">${esc(j)} ${!m.has(j)?'還沒送':b?`已送出（缺 ${b} 格）`:'已送出'}</li>`}).join('');
  const u=location.origin+location.pathname+'#judge';$('#awUrl').textContent=u;try{QR.draw($('#awQR'),u,5)}catch(e){}
  if(!$('#awTbl').hidden)$('#awTbl').innerHTML=`<table><tr><th></th>${AWARDS.map(a=>`<th>${esc(a[0])}</th>`).join('')}</tr>${GROUPS.map((g,gi)=>`<tr><th>${esc(g[0])}</th>${AWARDS.map((a,ai)=>`<td>${awTot(m,ai,gi)}</td>`).join('')}</tr>`).join('')}</table>`}
-$('#awTblBtn').onclick=()=>{$('#awTbl').hidden=!$('#awTbl').hidden;awRender()};
-$('#awBgm').onclick=()=>bgmPlay('award');
-function awStep(){const m=scoreBy();if(AW.i<0||AW.i>=AWARDS.length)return;const [name]=AWARDS[AW.i];$('#awStep').textContent=`第 ${AW.i+1} 個獎・共 ${AWARDS.length} 個`;$('#awName').textContent=name;
- const w=$('#awWin');if(!AW.shown){w.innerHTML='？？？';w.classList.remove('pop');$('#awNext').textContent='揭曉';return}
+$('#awTblBtn').onclick=()=>{if(!needStaff())return;$('#awTbl').hidden=!$('#awTbl').hidden;awRender()};
+$('#awBgm').onclick=()=>BGM.on=='award'?bgmStop():bgmPlay('award');
+function awStep(){const m=AW.m||scoreBy();if(AW.i<0||AW.i>=AWARDS.length)return;awSave();if(!AW.busy)$('#awPrev').disabled=AW.i<1;const [name]=AWARDS[AW.i];$('#awStep').textContent=`第 ${AW.i+1} 個獎・共 ${AWARDS.length} 個`;$('#awName').textContent=name;
+ const w=$('#awWin');if(!AW.shown){w.innerHTML='？？？';w.classList.remove('pop','many');$('#awNext').textContent='揭曉';return}
  const tots=GROUPS.map((g,gi)=>awTot(m,AW.i,gi)),mx=Math.max(...tots),win=GROUPS.filter((g,gi)=>mx>0&&tots[gi]==mx);
- w.innerHTML=win.length?win.map(g=>`${esc(g[0])}<small>${esc(g[1])}</small>`).join(''):'還沒有分數';w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');
+ w.innerHTML=win.length?win.map(g=>`<div>${esc(g[0])}<small>${esc(g[1])}</small></div>`).join(''):'還沒有分數';w.classList.toggle('many',win.length>1);w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop');
  $('#awNext').textContent=AW.i<AWARDS.length-1?'下一個獎':'頒獎結束'}
-$('#awStart').onclick=()=>{const m=scoreBy();if(m.size<JUDGES.length&&!confirm(`還有 ${JUDGES.length-m.size} 位評審沒送出分數，要直接開始頒獎嗎？`))return;AW.i=0;AW.shown=false;$('#awWait').hidden=true;$('#awShow').hidden=false;awStep()};
-$('#awNext').onclick=()=>{if(!AW.shown){AW.shown=true;sfx(['C5','C5','C5','G5','C6'],.09,'square',.1,.1);setTimeout(()=>{awStep();sfxEnd(true)},700);return}
- if(AW.i>=AWARDS.length-1){$('#awBack').click();return}AW.i++;AW.shown=false;awStep()};
-$('#awBack').onclick=()=>{$('#awShow').hidden=true;$('#awWait').hidden=false;awRender()};
+$('#awStart').onclick=()=>{if(!needStaff())return;const m=scoreBy(),miss=JUDGES.length-m.size,b=$('#awStart');
+ if(miss&&Date.now()-AW.arm>6000){AW.arm=Date.now();b.textContent=`還有 ${miss} 位沒送出，再按一次開始`;setTimeout(()=>b.textContent='開始頒獎',6000);return}
+ AW.arm=0;b.textContent='開始頒獎';AW.m=m;AW.i=0;AW.shown=false;$('#awWait').hidden=true;$('#awShow').hidden=false;awStep();awHold(500)};
+$('#awNext').onclick=()=>{if(AW.busy)return;if(!AW.shown){AW.shown=true;awHold(1300);sfx(['C5','C5','C5','G5','C6'],.09,'square',.1,.1);setTimeout(()=>{if(AW.i<0)return;awStep();sfxEnd(true)},700);return}
+ if(AW.i>=AWARDS.length-1){$('#awBack').click();return}AW.i++;AW.shown=false;awStep();awHold(600)};
+$('#awPrev').onclick=()=>{if(AW.busy||AW.i<1)return;AW.i--;AW.shown=true;awStep()};
+$('#awBack').onclick=()=>{AW.i=-1;AW.m=null;awSave();$('#awShow').hidden=true;$('#awWait').hidden=false;awRender()};
 /* judge page on a phone */
 function jgRender(fresh){const sel=$('#jgWho');if(fresh||!sel.options.length){const cur=store.get('xm-judge','');sel.innerHTML='<option value="">選你的名字</option>'+JUDGES.map(j=>`<option>${esc(j)}</option>`).join('');sel.value=cur;jgForm()}}
-function jgForm(){const who=$('#jgWho').value,mine=scoreBy().get(who),v=mine?mine.av.v:[];const opt=c=>'<option value="">－</option>'+Array.from({length:10},(_,k)=>`<option${c==k+1?' selected':''}>${k+1}</option>`).join('');
- $('#jgForm').innerHTML=GROUPS.map((g,gi)=>`<div class="jgG"><h3>${esc(g[0])}<small>${esc(g[1])}</small></h3>${AWARDS.map((a,ai)=>`<label class="jgRow"><span>${esc(a[0])}<small>${esc(a[1])}</small></span><select data-g="${gi}" data-a="${ai}" aria-label="${esc(g[0]+a[0])}">${opt((v[gi]||[])[ai])}</select></label>`).join('')}</div>`).join('');jgStatus()}
-function jgStatus(){const who=$('#jgWho')?.value;if(!who){$('#jgMsg').textContent='先選你的名字';return}const mine=scoreBy().get(who);$('#jgMsg').textContent=mine?'已經送出過，改了可以再送一次':'還沒送出'}
+/* what a judge has filled in but not sent is kept on the phone (draft), so leaving the page or reloading loses nothing */
+const JG={draft:store.get('xm-jgdraft',{}),shown:null,wait:null};
+const jgRead=()=>{const v=GROUPS.map(()=>AWARDS.map(()=>0));$('#jgForm').querySelectorAll('select').forEach(s=>v[+s.dataset.g][+s.dataset.a]=+s.value||0);return v};
+function jgForm(){const who=$('#jgWho').value,mine=scoreBy().get(who),v=JG.draft[who]||(mine?mine.av.v:[]);JG.shown=mine?String(mine.id):null;const opt=c=>'<option value="">－</option>'+Array.from({length:10},(_,k)=>`<option${c==k+1?' selected':''}>${k+1}</option>`).join('');
+ $('#jgForm').innerHTML=GROUPS.map((g,gi)=>`<div class="jgG"><h3>${esc(g[0])}<small>${esc(g[1])}</small></h3>${AWARDS.map((a,ai)=>`<label class="jgRow"><span>${esc(a[0])}<small>${esc(a[1])}</small></span><select data-g="${gi}" data-a="${ai}" aria-label="${esc(g[0]+a[0])}">${opt((v[gi]||[])[ai])}</select></label>`).join('')}</div>`).join('');
+ $('#jgForm').querySelectorAll('select').forEach(s=>s.onchange=()=>{const w=$('#jgWho').value;if(w){JG.draft[w]=jgRead();store.set('xm-jgdraft',JG.draft)}jgStatus()});jgStatus()}
+function jgStatus(){const who=$('#jgWho')?.value,el=$('#jgMsg');if(!who){el.textContent='先選你的名字';return}const mine=scoreBy().get(who);el.classList.toggle('jgWarn',!!(JG.draft[who]||(mine&&!mine.up)));
+ el.textContent=mine&&!mine.up?(sync.err?'還沒傳到！請先不要關掉這一頁，連上網路會自動再傳':'傳送中…先不要關掉這一頁'):JG.draft[who]?'打好的分數還沒送出，記得按「送出分數」':mine?'大螢幕收到了，改了可以再送一次':'還沒送出'}
+/* after each sync: show scores that arrived from the cloud (never over something being filled in) and say when a sent row has landed */
+function jgTick(){if(JG.wait&&rawScores().some(x=>x.id==JG.wait&&x.up)){JG.wait=null;toast('分數送到了！')}
+ if(!$('#judge').classList.contains('on'))return;const who=$('#jgWho').value,mine=scoreBy().get(who),a=document.activeElement;
+ if(who&&!JG.draft[who]&&(mine?String(mine.id):null)!==JG.shown&&!(a&&a.closest&&a.closest('#jgForm')))jgForm();else jgStatus()}
 $('#jgWho').onchange=()=>{store.set('xm-judge',$('#jgWho').value);jgForm()};
 $('#jgSend').onclick=()=>{const who=$('#jgWho').value;if(!who){$('#jgWho').focus();toast('先選你的名字');return}
- const v=GROUPS.map(()=>AWARDS.map(()=>0)),sels=[...$('#jgForm').querySelectorAll('select')];let blank=0;sels.forEach(s=>{const n=+s.value||0;if(!n)blank++;v[+s.dataset.g][+s.dataset.a]=n});
- if(blank&&!confirm(`還有 ${blank} 格沒打分數（會算 0 分），確定送出？`))return;addRow({g:'score',n:who,av:{v}});toast('分數送出了！');setTimeout(jgStatus,300)};
+ const v=jgRead(),blank=blanks(v);if(blank&&!confirm(`還有 ${blank} 格沒打分數（會算 0 分），確定送出？`))return;
+ const old=scoreBy().get(who);if(old&&old.d&&old.d!=DEV&&!confirm(`${who} 已經從另一支手機送過分數，要用這次的蓋掉嗎？`))return;
+ const id=uid();JG.wait=id;JG.shown=id;delete JG.draft[who];store.set('xm-jgdraft',JG.draft);document.activeElement?.blur();addRow({id,g:'score',n:who,av:{v}});jgStatus();toast('傳送中，先不要關掉這一頁')};
 /* blessing cards: show a blessing without its name, then reveal who wrote it */
 const CD={list:null,i:0,shown:false};
 function cdNext(){if(!CD.list||CD.i>=CD.list.length-1){CD.list=FORM_WISH.map(m=>({...m})).sort(()=>Math.random()-.5);CD.i=0}else CD.i++;CD.shown=false;cdDraw()}
@@ -1975,7 +2055,7 @@ $('#tLineF').onsubmit=e=>{e.preventDefault();const txt=$('#tLine').value.replace
 function renderLines(){const el=$('#a_lines');if(!el)return;const all=allScores(),hide=new Set(all.filter(x=>x.g=='hide').map(x=>String(x.n))),ls=all.filter(x=>x.g=='line').sort((a,b)=>(b.t||0)-(a.t||0));
  el.innerHTML=ls.length?ls.map(x=>`<div><span class="${hide.has(String(x.id))?'off':''}">${esc(String(x.n))}</span>${hide.has(String(x.id))?'<span class="small">已隱藏</span>':`<button type="button" data-torn="paper" data-h="${esc(String(x.id))}">隱藏</button>`}</div>`).join(''):'<span class="small">還沒有人寫</span>';
  el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{addRow({g:'hide',n:b.dataset.h});renderLines();toast('已隱藏')})}
-$('#tFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('#townBox').requestFullscreen?.().catch(()=>{})};
+$('#tFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if($('#townBox').requestFullscreen)$('#townBox').requestFullscreen().catch(()=>toast(FSNO));else toast(FSNO)};
 /* ===== town games: snowball fight, snowmen (shared with every device), gifts from the sky, group photo ===== */
 const HIT=['痛！','誰打我！','冰冰的！','哇哇哇','好冷！','給我記住','中招了','被暗算了'],LOSE=['可惡！','慢了一步','下次一定','好可惜','我的禮物…'],YAY=['YA！','起司～','笑一個','耶！','看這邊！'];
 const inPond=(x,y)=>((x-POND.x)/(POND.rx+8))**2+((y-POND.y)/(POND.ry+6))**2<1;
@@ -2067,7 +2147,7 @@ function tPhotoDraw(){const P=T.photo;if(!P)return;
  if(P.st=='count'){const n=3-Math.floor(P.t),k=P.t%1;tg.globalAlpha=1-k*.6;ptx(tg,String(n),480,150,Math.round(150-k*40),WHITE,'center',INK);tg.globalAlpha=1;ptx(tg,'大家看這邊！',480,60,30,YEL,'center',INK)}
  else if(P.st=='snap'){const W=1000,H=650,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#fffdf6';g.fillRect(0,0,W,H);g.fillStyle=INK;g.fillRect(16,16,968,548);g.drawImage(tcv,20,20,960,540);
   const d=new Date();ptx(g,'2026 年末晚聚・薑幹話大合照',W/2,598,30,INK,'center');ptx(g,`12.29　${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,W/2,630,18,'#8a8070','center');
-  const url=cv.toDataURL('image/png');$('#tPhotoImg').src=url;$('#tPhoto').hidden=false;P.st='flash';P.t=0;sfx(['C6','C7'],.03,'square',.08,.08)}
+  const url=cv.toDataURL('image/png');$('#tPhotoImg').src=url;$('#tPhoto').hidden=false;if(!document.fullscreenElement)setTimeout(()=>$('#tPhoto').scrollIntoView({block:'center',behavior:'smooth'}),900);else toast('拍好了，離開全螢幕就看得到');P.st='flash';P.t=0;sfx(['C6','C7'],.03,'square',.08,.08)}
  if(P.st=='flash'){tg.fillStyle=`rgba(255,255,255,${Math.max(0,1-P.t/.6)})`;tg.fillRect(0,0,960,540)}}
 $('#tSnow').onclick=tBuildStart;$('#tSnap').onclick=tPhoto;$('#tPhotoX').onclick=()=>{$('#tPhoto').hidden=true};$('#tPhotoDl').onclick=()=>{const a=document.createElement('a');a.href=$('#tPhotoImg').src;a.download='薑幹話大合照.png';document.body.appendChild(a);a.click();a.remove()};
 
@@ -2079,7 +2159,7 @@ function wishList(){const l=store.get(WISH_KEY,null);if(Array.isArray(l))return 
  const all=allScores(),hide=new Set(all.filter(x=>x.g=='hide').map(x=>String(x.n)));
  return [...FORM_WISH.filter(m=>!hide.has(m.id)).map(m=>({...m})),...all.filter(x=>x.g=='bye'&&!hide.has(String(x.id))).sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>({id:String(x.id),who:String(x.n||''),txt:String(x.s||'')}))]}
 const byeTxt=s=>String(s).replace(/\r/g,'').replace(/[ \t\u3000]+/g,' ').split('\n').map(x=>x.trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
-const byeMsgs=()=>wishList().map(m=>({...m,who:m.who.trim()||'某人',txt:byeTxt(m.txt),a:null})).filter(m=>m.txt);
+const byeMsgs=()=>wishList().map(m=>({...m,who:short2(m.who)||'某人',txt:byeTxt(m.txt),a:null})).filter(m=>m.txt);
 /* blessings from the sign-up form (假如現在有一位隨機生成的人類站在你面前…), in the form's order */
 const FORM_WISH=[{id:'f2_1',who:'佩綺',txt:'福運滿滿'},{id:'f2_2',who:'崴仲',txt:'好好生活'},{id:'f2_3',who:'浩維',txt:'吃飽睡好'},{id:'f2_4',who:'宣翊',txt:'新年快樂！'},{id:'f2_5',who:'紜榕',txt:'生日快樂'},{id:'f2_6',who:'世賢',txt:'身體健康，福運滿滿'},{id:'f2_7',who:'芷萱',txt:'恭喜你又撐過一年'},{id:'f2_8',who:'至凌',txt:'2027，愈來愈有錢'},{id:'f2_9',who:'嘉音',txt:'聖快，想要其他祝福請樂捐$解鎖☺️'},{id:'f2_10',who:'靚婕',txt:'平安喜樂，福運滿滿。大便都有衛生紙，沒紙就去找皇上。'},{id:'f2_11',who:'宇揚',txt:'期末考通通all pass，年終拿好拿滿'},{id:'f2_12',who:'語涵',txt:'每年都要開心幸福快樂'},{id:'f2_13',who:'姵螢',txt:'祝你新的一年順順利利'},{id:'f2_14',who:'宜萱',txt:'安安，明年繼續吃飽喝足睡好'},{id:'f2_15',who:'淯瑋',txt:'祝你今年的最後兩天可以好好睡覺、好好地吃三餐'},{id:'f2_16',who:'瑀婕',txt:'祝你聖誕節快樂～ㄦ～ 新的一年祝你有滿滿的零用錢可以買喜歡的東西'},{id:'f2_17',who:'劉諭',txt:'恭喜平安度過一年，請期待明年的任何事物'},{id:'f2_18',who:'浩宇',txt:'過去的事就讓它過去，我們要相信未來一定會更好、更成功'},{id:'f2_19',who:'宇東',txt:'你好，新年快樂！舊的不去新的不來，跟過去的日子說掰掰，下一個會更好'},{id:'f2_20',who:'敬淙',txt:'痛苦與煩惱越深，一旦超越就能開啟幸福的境界，每個人都是自己「勝利劇」的劇作家與主角。'},{id:'f2_21',who:'綺恩',txt:'希望今年對你來說也是收穫滿滿的一年，明年也要一起繼續加油呦！ヾ(＠⌒ー⌒＠)ノ'},{id:'f2_22',who:'潘潘',txt:'2026即將過完，無論你今年過得好不好，一定有很多美好的事情，給你力量、支持著你前進，2027也請繼續開心地體驗人生吧！'},{id:'f2_23',who:'乙惠',txt:'辛苦你了，又走過了一年。不知道2026年你都經歷了什麼，但我相信一定很充實！有些事情沒有完成，沒關係；有些遺憾還留在心裡，也沒關係。新的一年希望你可以活得更自我、更舒服、更幸福！並相信你是最棒的！！！！'},{id:'f2_24',who:'怡如',txt:'今年一整年辛苦了，謝謝今天來參加年末晚聚，希望有玩得很開心，2027倒數兩天，不好的事情就留在這裡吧！明年繼續加油！可以完成自己想做的事情，即使沒有很快地達成，只要每天前進一點點，最後也會抵達的～～'}];
 /* admin: edit the name and words in place, move a blessing up or down, delete, add at the end */
@@ -2106,16 +2186,16 @@ const PUNC='，。！？、…～,.!?~ ';
 /* The whole song plays once, from 0:00. Everyone fades in over the first 16 s, then the blessings start.
    Show order: intro (everyone fades in) → everyone's lines → narration with candles and today's photos → 新年快樂 with fireworks → fade to black, thank-you card.
    Pacing: a blessing stays up in proportion to its length (short ones move on quickly), scaled so the finale lands on the song's ending. */
-let BYE_SONG='bye.m4a',byeSongOK=null;const SONG_OFF=0,INTRO=16,FIN_LEN=24,NAR_TGT=6.5,BYE_GAP=.3;
+let BYE_SONG='bye.m4a',byeSongOK=null;const SONG_OFF=0,INTRO=12,FIN_LEN=16,NAR_TGT=6.5,BYE_GAP=.3;
 const chDelay=ch=>PUNC.includes(ch)&&ch!=' '?.18:.05;
 const NAR=['2026 就快要結束了','謝謝這一年，有大家在身邊','一起笑過、一起累過，也一起長大了','2027，也請多多指教'];
-function byeOpen(){const list=byeMsgs();
+function byeOpen(){if(SA.on)saStop();const list=byeMsgs();
  let tfa=new Map();try{townFolk().forEach(f=>{if(!tfa.has(f.name))tfa.set(f.name,f.a)})}catch(e){}
  const avOf=new Map();list.forEach(m=>{if(!avOf.has(m.who)||m.a)avOf.set(m.who,m.a||avOf.get(m.who)||tfa.get(m.who)||tfa.get(short2(m.who))||randAv())});
  const people=[...avOf].map(([name,a])=>({name,a}));let extra=[];try{extra=townFolk().filter(f=>!avOf.has(f.name)).map(f=>({name:f.name,a:f.a}))}catch(e){}
- const castN=[...new Set(String(cfg.cast||'').split('\n').map(x=>x.trim()).filter(Boolean))];
+ const castN=castNames();
  /* with a cast list: exactly those people (plus any speaker missing from it); without one, the old way */
- const folk=castN.length?[...castN,...people.map(p=>p.name).filter(n=>!castN.includes(n))].slice(0,30).map(name=>({name,a:avOf.get(name)||tfa.get(name)||tfa.get(short2(name))||randAv()}))
+ const folk=castN.length?[...castN,...people.map(p=>p.name).filter(n=>!castN.includes(n))].slice(0,36).map(name=>({name,a:avOf.get(name)||tfa.get(name)||tfa.get(short2(name))||randAv()}))
   :[...people.slice(0,24),...extra].slice(0,Math.max(16,Math.min(24,people.length))),N=folk.length,two=N>8,n1=two?Math.ceil(N/2):N;
  const L=document.createElement('canvas');L.width=480;L.height=270;
  const mc=$('#byc').getContext('2d');const script=[];list.forEach((m,pi)=>{const pgs=byePages(mc,m.txt);pgs.forEach((lines,k)=>{const txt=lines.join(''),cs=[...txt];script.push({...m,txt,lines:lines.map(l=>[...l]),pi,pg:k,pgs:pgs.length,ty:cs.reduce((a,ch)=>a+chDelay(ch),0),w:.4+cs.length*.06})})});
@@ -2127,7 +2207,7 @@ function byeOpen(){const list=byeMsgs();
   pics:shots.filter(s=>s.url).slice(0,12).map(s=>{const im=new Image();im.src=s.url;return im}),
   stars:Array.from({length:70},()=>({x:Math.random()*480,y:Math.random()*190,p:Math.random()*6.28,a:4+Math.random()*30})),
   snow:Array.from({length:60},()=>({x:Math.random()*480,y:Math.random()*270,v:6+Math.random()*10,p:Math.random()*6.28})),
-  lyr:lrcParse(lrcText()).timed,off:0,looped:0,vol:0,jumpT:-9,tk,narRes:Math.max(0,Math.min(26,base-tyT*tk-gapT-script.reduce((a,p)=>a+Math.max(byeMin(p,tk),p.w),0))),conf:[],fw:[],nextFw:0,nar:null,per:NAR_TGT,narShown:-1,narIdx:-1,last:performance.now(),scroll:0,t0:performance.now(),useAu:true,clock:0});
+  lyr:lrcParse(lrcText()).timed,off:0,looped:0,vol:0,jumpT:-9,tk,narRes:Math.max(14,Math.min(26,base-tyT*tk-gapT-script.reduce((a,p)=>a+Math.max(byeMin(p,tk),p.w),0))),conf:[],fw:[],nextFw:0,nar:null,per:NAR_TGT,narShown:-1,narIdx:-1,last:performance.now(),scroll:0,t0:performance.now(),useAu:true,clock:0,stT:0,stAt:-1});
  if(BGM.on)bgmStop();else stopMusic();
  const au=new Audio(BYE_SONG+'#t='+SONG_OFF);BY.au=au;au.volume=0;BY.sil=null;proStart();
  /* start and pause right away inside the click so the browser lets it play later, after the prologue */
@@ -2142,15 +2222,15 @@ const byeLoops=()=>0;
 const byeDur=()=>byeSong()+byeLoops()*byeFull();
 /* seconds a finished page stays up: its weight times a scale, but never so short that the page is on screen under ~2.3 s;
    the scale is solved (bisection) so the pages left fit the time before the narration and finale. Worked out once per page. */
-const byeMin=(p,tk)=>Math.max(1.1,2.3-p.ty*tk);
+const byeMin=(p,tk)=>Math.max(.9,2.05-p.ty*tk);
 function byeHold(){const i=BY.i,p=BY.script[i];if(!p)return 1;if(BY.holdI===i)return BY.holdV;const rest=BY.script.slice(i);let ty=0;rest.forEach((q,j)=>{if(j)ty+=q.ty*BY.tk});
  const R=byeDur()-FIN_LEN-BY.narRes-BY.clock-ty-rest.length*BYE_GAP;let lo=0,hi=1;/* never stretch a page past its own weight: spare time goes to the everyone-together ending */
  for(let k=0;k<24;k++){const s=(lo+hi)/2,sum=rest.reduce((a,q)=>a+Math.max(byeMin(q,BY.tk),q.w*s),0);if(sum>R)hi=s;else lo=s}
  BY.holdI=i;BY.holdV=Math.max(byeMin(p,BY.tk),p.w*lo);return BY.holdV}
 function byeAdv(){if(BY.on&&BY.pro!=null){proAdv();return}if(!BY.on||BY.clock<INTRO||BY.nar!=null)return;const ln=BY.script[BY.i];if(!ln)return;const len=[...ln.txt].length;if(BY.shown<len){BY.shown=len;BY.doneAt=BY.clock;return}
  BY.i++;BY.shown=0;BY.doneAt=0;BY.next=BY.clock+BYE_GAP;if(BY.i>=BY.script.length)byeToNar()}
-/* after the last blessing: the narration gets what is left of the song (at least 4.5 s a line); lines that do not fit are dropped from the front */
-function byeToNar(){BY.nar=BY.clock+1.2;const room=byeDur()-FIN_LEN-BY.nar,n=Math.max(0,Math.min(NAR.length,Math.floor(room/4.5)));BY.narL=NAR.slice(NAR.length-n);BY.per=n?Math.max(4.5,room/n):0}
+/* after the last blessing: the narration gets what is left of the song (at least 3.1 s a line); lines that do not fit are dropped from the front */
+function byeToNar(){BY.nar=BY.clock+1.2;const room=byeDur()-FIN_LEN-BY.nar,n=Math.max(0,Math.min(NAR.length,Math.floor((room+.05)/3.1)));BY.narL=NAR.slice(NAR.length-n);BY.per=n?Math.max(3.1,room/n):0}
 /* talking sound: a short buzzy blip shaped like a voice (square wave through a vowel-ish band filter); each speaker has their own pitch, each character a small step */
 function vblip(who,ch,soft){if(BY.mute)return;const a=ctx();if(!a)return;const t=a.currentTime,code=ch.codePointAt(0),base=soft?240:300+hashS(who)%260,f=base*(1+((code%9)-4)*.045);
  const o=a.createOscillator(),bp=a.createBiquadFilter(),g=a.createGain();o.type=soft?'triangle':'square';o.frequency.setValueAtTime(f*1.12,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);
@@ -2226,6 +2306,8 @@ function byeStarDraw(c,now,dt,ln){const who=ln&&(BY.cuAll||ln.who==BY.star)?ln.w
 function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000);BY.last=now;
  if(BY.pro!=null){proFrame(now,$('#byc').getContext('2d'));requestAnimationFrame(byeFrame);return}
  if(BY.useAu&&BY.au&&BY.au.ended&&BY.looped>=byeLoops()){BY.useAu=false;BY.t0=now-BY.clock*1000}
+ /* the music has not moved for 5 s (slow or broken download): carry on with the clock instead of a frozen picture */
+ if(BY.useAu&&BY.au){const p=BY.au.currentTime;if(p!==BY.stAt){BY.stAt=p;BY.stT=0}else if((BY.stT+=dt)>5){BY.useAu=false;BY.t0=now-BY.clock*1000;try{BY.au.pause()}catch(e){}}}
  const au=BY.au;if(BY.useAu&&au&&isFinite(au.duration)&&BY.looped<byeLoops()&&au.currentTime>=au.duration-.3){BY.off+=au.currentTime;BY.looped++;try{au.currentTime=0}catch(e){}au.play().catch(()=>{});BY.jumpT=BY.off-SONG_OFF}
  const T=BY.useAu&&au&&!au.error?Math.max(0,au.currentTime-SONG_OFF+BY.off):(now-BY.t0)/1000;BY.clock=T;
  const nar=BY.nar!=null&&T>=BY.nar,fin0=BY.nar!=null?BY.nar+BY.narL.length*BY.per:Infinity,fin=T>=fin0,ft=T-fin0,dark=fin?ease(ft,FIN_LEN-9,FIN_LEN-6):0;
@@ -2294,7 +2376,7 @@ function byeFrame(now){if(!BY.on)return;const dt=Math.min(.05,(now-BY.last)/1000
   c.globalAlpha=1;
   /* end card: everything fades to black and a last thank-you stays until the music stops */
   if(dark>0){c.fillStyle=`rgba(0,0,0,${dark})`;c.fillRect(0,0,960,540);const a1=ease(ft,FIN_LEN-5.5,FIN_LEN-3.5),a2=ease(ft,FIN_LEN-3.5,FIN_LEN-1.5);
-   c.globalAlpha=a1;ptx(c,'謝謝大家',480,240,48,'#fff7e6','center');c.globalAlpha=a2*.55;ptx(c,'本網站由呂綺恩燃燒生命製作，請珍惜使用。',480,312,20,'#a9a297','center');c.globalAlpha=1}}
+   c.globalAlpha=a1;ptx(c,'謝謝大家',480,240,48,'#fff7e6','center');c.globalAlpha=a2*.55;ptx(c,'本網站由綺恩燃燒生命製作，請珍惜使用。',480,312,20,'#a9a297','center');c.globalAlpha=1}}
  /* the snow pile sits on top of everything, so it is still there under the thank-you card */byeSnowPile(c,dt);
  const black=1-ease(T,0,5);if(black>0){c.fillStyle=`rgba(0,0,0,${black})`;c.fillRect(0,0,960,540)}
  requestAnimationFrame(byeFrame)}
@@ -2303,7 +2385,7 @@ $('#byeShow').onclick=e=>{if(e.target.closest('.byeHint'))return;byeAdv()};
 addEventListener('keydown',e=>{if(!BY.on)return;if(e.code=='Escape'){byeClose();return}if(['Space','Enter','ArrowRight'].includes(e.code)){e.preventDefault();byeAdv()}
  if(e.code=='KeyS'){if(BY.pro!=null)proFinish();else if(BY.clock<INTRO-2)byeSeek(INTRO-2)}
  if(e.code=='KeyA'){BY.auto=!BY.auto;toast(BY.auto?'自動播放：開':'自動播放：關，按空白鍵換下一句')}if(e.code=='KeyM'){BY.mute=!BY.mute;toast(BY.mute?'講話音效：關':'講話音效：開')}
- if(e.code=='KeyR'&&BY.nar!=null&&BY.clock>=BY.nar+BY.narL.length*BY.per){Object.assign(BY,{i:0,shown:0,doneAt:0,next:0,conf:[],fw:[],nar:null,narIdx:-1,holdI:-1,pile:new Float32Array(240),flakes:[],lyBurst:new Set()});BY.folk.forEach(f=>f.v=0);byeSeek(0)}});
+ if(e.code=='KeyR'&&BY.nar!=null&&BY.clock>=BY.nar+BY.narL.length*BY.per){Object.assign(BY,{i:0,shown:0,doneAt:0,next:0,conf:[],fw:[],nar:null,narIdx:-1,holdI:-1,pile:new Float32Array(240),flakes:[],lyBurst:new Set(),useAu:byeSongOK!==false&&!!BY.au&&!BY.au.error,stT:0,stAt:-1,vol:0});BY.folk.forEach(f=>f.v=0);byeSeek(0)}});
 /* ===== background lyrics for the ending: pasted as LRC ([mm:ss.xx]line, times in the original song), or timed here by tapping Space while the song plays */
 const lrcFmt=t=>`[${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(2).padStart(5,'0')}]`;
 function lrcParse(s){const timed=[],plain=[];for(const raw of String(s||'').split(/\r?\n/)){const ts=[...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],txt=raw.replace(/\[[^\]]*\]/g,'').trim();
@@ -2451,10 +2533,10 @@ function bgmRamp(el,to,sec,then){clearInterval(el.__ramp);const from=el.volume,t
 function bgmFadeOut(){const a=ac,g=BGM.gain,el=BGM.el;clearInterval(BGM.timer);BGM.gain=null;BGM.el=null;
  if(g&&a){g.gain.cancelScheduledValues(a.currentTime);g.gain.setTargetAtTime(0,a.currentTime,.25);setTimeout(()=>{try{g.disconnect()}catch(e){}if(el&&!el.__direct){el.pause();URL.revokeObjectURL(el.src)}},1500)}
  if(el&&el.__direct)bgmRamp(el,0,1,()=>el.pause())}
-async function bgmPlay(id){const a=ctx();if(!a)return;if(BGM.on==id)return;stopMusic();bgmFadeOut();BGM.on=id;renderBgmBar(true);
+async function bgmPlay(id){const a=ctx();if(!a)return;if(BGM.on==id||BY.on)return;if(SA.on){saStop();renderSongs()}stopMusic();bgmFadeOut();BGM.on=id;renderBgmBar(true);
  const g=a.createGain();g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(1,a.currentTime+.8);g.connect(bgmMaster(a));BGM.gain=g;
  const url=await bgmFolder(id);if(BGM.on!=id||BGM.gain!==g)return;
- if(url){const el=new Audio(url);el.loop=true;el.volume=0;el.__direct=true;BGM.el=el;el.play().then(()=>bgmRamp(el,bgmVolV(),.8)).catch(()=>toast('這首音樂播不了，請換一首'));return}
+ if(url){const el=new Audio(url);el.loop=true;el.volume=0;el.__direct=true;BGM.el=el;el.play().then(()=>{if(BGM.el!==el){el.pause();return}bgmRamp(el,bgmVolV(),.8)}).catch(()=>{if(BGM.el===el)toast('這首音樂播不了，請換一首')});return}
  let file=null;try{file=await idb.get('bgm-'+id)}catch(e){}
  if(BGM.on!=id||BGM.gain!==g)return;
  if(file){const el=new Audio(URL.createObjectURL(file));el.loop=true;a.createMediaElementSource(el).connect(g);BGM.el=el;el.play().catch(()=>toast('這首音樂播不了，請換一首'))}
@@ -2462,8 +2544,9 @@ async function bgmPlay(id){const a=ctx();if(!a)return;if(BGM.on==id)return;stopM
 function bgmStop(){bgmFadeOut();BGM.on=null;renderBgmBar()}
 const bgmName=b=>(cfg.bgmN&&cfg.bgmN[b.id])||b.name;
 /* guests on phones or on the shared online site do not get the BGM bar unless staff turn it on for that device in admin */
-const bgmShown=()=>cfg.bgmBar===true||(cfg.bgmBar!==false&&!SITE.gas&&!matchMedia('(pointer:coarse)').matches);
-function renderBgmBar(keep){const bar=$('#bgmBar'),show=bgmShown();bar.hidden=!show;document.body.classList.toggle('hasBgm',show);if(!show){if(BGM.on&&!keep)bgmStop();return}
+const bgmShown=()=>{const v=store.get('xm-bgmbar',null);return v===true||(v!==false&&!SITE.gas&&!TOUCH)};
+function renderBgmBar(){$('#tmBgm').textContent=BGM.on=='game'?'停止 BGM':'放「遊戲時間」BGM';$('#awBgm').textContent=BGM.on=='award'?'停止 BGM':'放「頒獎」BGM';
+ /* while music plays the bar always shows, so it can be stopped */const bar=$('#bgmBar'),show=bgmShown()||!!BGM.on;bar.hidden=!show;document.body.classList.toggle('hasBgm',show);if(!show)return;
  const fold=store.get('xm-bgmfold',false);bar.classList.toggle('fold',fold);$('#bgmFold').setAttribute('aria-expanded',!fold);
  $('#bgmBtns').innerHTML=BGM_LIST.map(b=>`<button type="button" data-b="${b.id}" aria-pressed="${BGM.on==b.id}">${BGM.on==b.id?'<i class="eq"><b></b><b></b><b></b></i>':''}${esc(bgmName(b))}</button>`).join('');
  $('#bgmBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>bgmPlay(b.dataset.b));
@@ -2472,6 +2555,7 @@ $('#bgmStop').onclick=bgmStop;
 $('#bgmFold').onclick=()=>{store.set('xm-bgmfold',!store.get('xm-bgmfold',false));renderBgmBar()};
 $('#bgmVol').oninput=e=>{cfg.bgmVol=+e.target.value;store.set('xm-cfg',cfg);if(BGM.master)BGM.master.gain.value=cfg.bgmVol/100*.9;if(BGM.el&&BGM.el.__direct){clearInterval(BGM.el.__ramp);BGM.el.volume=bgmVolV()}};
 /* admin: rename each part, or use your own audio file (kept in this browser) */
+$('#a_bgmBar').onchange=e=>{store.set('xm-bgmbar',e.target.checked);renderBgmBar();toast(e.target.checked?'這台電腦會顯示 BGM 列':'這台電腦不顯示 BGM 列')};
 async function renderBgmAdmin(){const el=$('#a_bgm');if(!el)return;$('#a_bgmBar').checked=bgmShown();
  const has={},dirF={};for(const b of BGM_LIST){try{has[b.id]=await idb.get('bgm-'+b.id)}catch(e){}dirF[b.id]=await bgmFolder(b.id)}
  el.innerHTML=BGM_LIST.map(b=>`<div class="bgmRow"><input data-n="${b.id}" value="${esc(bgmName(b))}" maxlength="8" aria-label="${esc(b.name)} 按鈕名稱"><span class="small">${dirF[b.id]?'資料夾：'+esc(dirF[b.id]):has[b.id]?'這台電腦：'+esc(has[b.id].name||'音樂'):'內建：'+esc(b.song)}　（名稱 bgm-${b.id}.mp3）</span>
@@ -2479,21 +2563,21 @@ async function renderBgmAdmin(){const el=$('#a_bgm');if(!el)return;$('#a_bgmBar'
  torn(el);
  el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(f.size>60e6){toast('音樂太大，請用 60MB 以內的');return}await idb.set('bgm-'+inp.dataset.f,f);if(BGM.on==inp.dataset.f){const id=BGM.on;bgmStop();bgmPlay(id)}toast('已換成「'+f.name+'」');renderBgmAdmin()});
  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{await idb.set('bgm-'+b.dataset.c,null);toast('已改回內建音樂');renderBgmAdmin()});
- el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{BGM.on==b.dataset.p?bgmStop():bgmPlay(b.dataset.p)})}
-const readBgmNames=()=>{const o={};document.querySelectorAll('#a_bgm [data-n]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.n]=v.slice(0,8)});return o};
+ el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{BGM.on==b.dataset.p?bgmStop():bgmPlay(b.dataset.p)});if(admBase)admBase.bgmN=readBgmNames()}
+const readBgmNames=()=>{const o={};if(!document.querySelector('#a_bgm [data-n]'))return admBase?admBase.bgmN:cfg.bgmN;document.querySelectorAll('#a_bgm [data-n]').forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.n]=v.slice(0,8)});return o};
 
 /* ===== big-screen leaderboard: live team bars (sorted, sliding into place), top catch players, latest points ===== */
 const GNAME={catch:'接禮物',race:'麋鹿衝刺',tower:'疊禮物塔'};
 function renderBoard(){if(!$('#board').classList.contains('on'))return;$('#bdT1').textContent=`${cfg.t1} ${cfg.t2}`;
  const tt=teamTot(),mx=Math.max(1,...tt.map(x=>x.p)),order=[...tt].sort((a,b)=>b.p-a.p),box=$('#bdBars'),rowH=Math.min(box.clientHeight/Math.max(1,tt.length),window.innerHeight*.15);
  tt.forEach(x=>{let el=box.querySelector(`[data-s="${CSS.escape(x.s)}"]`);if(!el){el=document.createElement('div');el.className='bdRow';el.dataset.s=x.s;el.innerHTML=`<span class="rk"></span><span class="nm"></span><i></i><span class="sc"></span>`;box.appendChild(el)}
-  const k=order.indexOf(x);el.style.top=k*rowH+'px';el.classList.toggle('first',k==0&&x.p>0);el.querySelector('.rk').textContent=`#${k+1}`;el.querySelector('.nm').textContent=x.s;
+  const k=order.indexOf(x);el.style.top=k*rowH+'px';el.classList.toggle('first',k==0&&x.p>0);el.querySelector('.rk').textContent=`#${order.findIndex(y=>y.p==x.p)+1}`;el.querySelector('.nm').textContent=x.s;
   const i=el.querySelector('i');i.style.background=teamCol(x.s);i.style.width=Math.max(1,x.p/mx*100)+'%';el.querySelector('.sc').textContent=x.p});
  box.querySelectorAll('.bdRow').forEach(el=>{if(!tt.some(x=>x.s==el.dataset.s))el.remove()});
  const all=allScores(),top=all.filter(x=>x.g=='catch').sort((a,b)=>b.p-a.p).slice(0,5);
- $('#bdTop').innerHTML=top.length?top.map((x,k)=>`<li><span>${k+1}</span><canvas width="80" height="80"></canvas><span>${esc(x.n)}（${esc(x.s)}）</span><b>${+x.p||0}</b></li>`).join(''):'<li>還沒有人玩</li>';
+ $('#bdTop').innerHTML=top.length?top.map((x,k)=>`<li><span>${k+1}</span><canvas width="80" height="80"></canvas><span>${esc(x.n)}（${esc(x.s)}）</span><b>${+x.p||0}</b></li>`).join(''):'<li style="display:block">還沒有人玩</li>';
  $('#bdTop').querySelectorAll('canvas').forEach((cv,i)=>{if(isGB(top[i].av))gbCrop(cv,fixGB(top[i].av),HEADC);else paint(cv,'star')});
- const recent=[...all].filter(x=>!['gb','line','hide','bye','snow'].includes(x.g)).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
+ const recent=[...all].filter(x=>LB_G.has(x.g)).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
  $('#bdNew').innerHTML=recent.length?recent.map(x=>`<li><span>${esc(x.n)}（${esc(x.s)}）${GNAME[x.g]||''}</span><b>+${+x.p||0}</b></li>`).join(''):'<li>—</li>';
  $('#bdHint').textContent=syncOn()?'':'只顯示這台電腦的分數';syncMsg()}
 setInterval(()=>{if($('#board').classList.contains('on')&&$('#bdShow').hidden)renderBoard()},5000);
@@ -2508,9 +2592,9 @@ async function reveal(){const run=++rvRun,wait=ms=>new Promise(r=>setTimeout(r,m
  // drum roll that speeds up
  for(let k=0,gap=140;k<30&&alive();k++,gap=Math.max(45,gap*.93)){sfx([k%2?'C4':'G3'],0,'square',.06,.05);await wait(gap)}if(!alive())return;
  $('#rvTitle').textContent='';
- for(let k=res.length-1;k>=0&&alive();k--){const x=res[k],el=document.createElement('div');el.className='rv'+(k==0?' win':'');el.style.background=teamCol(x.s);el.style.color=inkOn(teamCol(x.s));
-  el.innerHTML=`<span>${k==0?'冠軍':'第 '+(k+1)}</span><span>${esc(x.s)}</span><span class="n">0</span>`;$('#rvList').appendChild(el);
-  if(k==0){$('#rvTitle').textContent=`恭喜 ${x.s}！`;sfxEnd(true);confetti(sh)}else sfx(['C5','G5'],.08,'square',.1,.12);
+ for(let k=res.length-1;k>=0&&alive();k--){const x=res[k],rk=res.findIndex(y=>y.p==x.p),el=document.createElement('div');el.className='rv'+(k==0?' win':'');el.style.background=teamCol(x.s);el.style.color=inkOn(teamCol(x.s));
+  el.innerHTML=`<span>${!res[0].p?'－':rk==0?'冠軍':'第 '+(rk+1)}</span><span>${esc(x.s)}</span><span class="n">0</span>`;$('#rvList').appendChild(el);
+  if(k==0){$('#rvTitle').textContent=res[0].p?`恭喜 ${res.filter(y=>y.p==res[0].p).map(y=>y.s).join('、')}！`:'還沒有分數';sfxEnd(true);confetti(sh)}else sfx(['C5','G5'],.08,'square',.1,.12);
   const n=el.querySelector('.n'),t0=performance.now(),dur=k==0?1400:800;while(alive()){const f=Math.min(1,(performance.now()-t0)/dur);n.textContent=Math.round(x.p*f);if(f>=1)break;await wait(40)}
   if(k>0)await wait(k==1?2200:1300)}}
 function confetti(host){const cols=teams().map(teamCol).concat([WHITE,YEL]);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -2521,19 +2605,21 @@ $('#bdReveal').onclick=reveal;
 const wc=$('#wc'),w=wc.getContext('2d');let rotA=0,spinning=false,hist=store.get('xm-hist',[]);
 const names=()=>$('#names').value.split('\n').map(s=>s.trim()).filter(Boolean);
 function saveNames(){store.set('xm-names',$('#names').value)}
-$('#names').value=store.get('xm-names','')||Array.from({length:20},(_,i)=>`${i+1} 號`).join('\n');
-$('#names').oninput=()=>{saveNames();drawWheel()};
-$('#genN').onclick=()=>{const n=Math.min(200,Math.max(2,+$('#numN').value||20));$('#names').value=Array.from({length:n},(_,i)=>`${i+1} 號`).join('\n');saveNames();drawWheel()};
-function drawWheel(){const L=names(),n=Math.max(L.length,1),S=800,R=370,seg=Math.PI*2/n,P=[PINK,BLUE,YEL,GRN];w.clearRect(0,0,S,S);w.save();w.translate(S/2,S/2);w.rotate(rotA);
+$('#names').value=store.get('xm-names',null)??Array.from({length:20},(_,i)=>`${i+1} 號`).join('\n');
+let wheelL=null;/* after a draw the wheel keeps showing the list it was spun with, so the pointer stays on the winner */
+$('#names').oninput=()=>{wheelL=null;saveNames();drawWheel()};
+$('#genN').onclick=()=>{const n=Math.min(200,Math.max(2,+$('#numN').value||20));$('#names').value=Array.from({length:n},(_,i)=>`${i+1} 號`).join('\n');wheelL=null;saveNames();drawWheel()};
+function drawWheel(){const L=wheelL||names(),n=Math.max(L.length,1),S=800,R=370,seg=Math.PI*2/n,P=[PINK,BLUE,YEL,GRN];w.clearRect(0,0,S,S);w.save();w.translate(S/2,S/2);w.rotate(rotA);
  for(let i=0;i<n;i++){const col=(i==n-1&&n%4==1)?BLUE:P[i%4];w.beginPath();w.moveTo(0,0);w.arc(0,0,R,i*seg,(i+1)*seg);w.closePath();w.fillStyle=L.length?col:'#ccc';w.fill();w.lineWidth=5;w.strokeStyle=INK;w.stroke();
   if(L.length){w.save();w.rotate((i+.5)*seg);const fs=Math.max(14,Math.min(42,Math.round(900/n)));w.font=fs+'px '+FONT;w.fillStyle=col==GRN?WHITE:INK;w.textAlign='right';w.textBaseline='middle';let t=L[i];if(t.length>8)t=t.slice(0,7)+'…';w.fillText(t,R-22,0);w.restore()}}
  w.restore();jag(w,circ(S/2,S/2,R+6,60),3,5,12);w.lineWidth=12;w.strokeStyle=INK;w.stroke();w.drawImage(sprite('star',200),S/2-56,S/2-56,112,112)}
-$('#spin').onclick=()=>{const L=names();if(spinning||L.length<1)return;spinning=true;const seg=Math.PI*2/L.length,pickI=Math.floor(Math.random()*L.length),TAU=Math.PI*2,md=x=>((x%TAU)+TAU)%TAU;
+$('#spin').onclick=()=>{const L=names();if(spinning)return;if(!L.length){toast('名單是空的，先貼上名單');return}spinning=true;wheelL=L;$('#spin').disabled=true;const seg=Math.PI*2/L.length,pickI=Math.floor(Math.random()*L.length),TAU=Math.PI*2,md=x=>((x%TAU)+TAU)%TAU;
  const want=-Math.PI/2-(pickI+.2+Math.random()*.6)*seg,start=rotA,target=start-md(start)+TAU*7+md(want),dur=matchMedia('(prefers-reduced-motion:reduce)').matches?300:5200,t0=performance.now();
  $('#wRes').textContent='轉轉轉…';
  (function an(now){const p=Math.min(1,(now-t0)/dur),e=1-(1-p)**4;rotA=start+(target-start)*e;drawWheel();if(p<1)return requestAnimationFrame(an);
-  spinning=false;const got=L[pickI];$('#wRes').textContent=got;hist.unshift(got);store.set('xm-hist',hist.slice(0,100));renderHist();
-  if($('#rm').checked)setTimeout(()=>{const a=names();a.splice(a.indexOf(got),1);$('#names').value=a.join('\n');saveNames();drawWheel()},1400)})(t0)};
+  const got=L[pickI];$('#wRes').textContent=got;hist.unshift(got);store.set('xm-hist',hist.slice(0,100));renderHist();
+  if($('#rm').checked){const a=names(),k=a.indexOf(got);if(k>=0)a.splice(k,1);$('#names').value=a.join('\n');saveNames()}
+  setTimeout(()=>{spinning=false;$('#spin').disabled=false},700)})(t0)};
 function renderHist(){$('#hist').innerHTML=hist.length?hist.slice(0,40).map(h=>`<span>${esc(h)}</span>`).join(''):'<span class="small" style="border:0;background:none">還沒抽</span>'}
 
 /* ===== cards ===== */
@@ -2548,7 +2634,7 @@ function applyCfg(){$('#hT1').textContent=cfg.t1;$('#hT2').textContent=cfg.t2;do
  document.querySelectorAll('nav a').forEach(a=>a.hidden=!cfg.tabs.includes(a.hash.slice(1)));
  $('#gLead').textContent=`${cfg.time} 秒內接越多越好，分數會加進學校總分。用滑鼠、手指或鍵盤左右鍵移動星星，${cfg.lives} 條命用完就結束。`;
  renderFrames();renderFilters();renderSchools();renderLB();hud();upStatus();musicBtn();
- renderTalk()}
+ renderTalk();if($('#make').classList.contains('on')&&mkA)mkNames($('#mkName').value);if($('#song').classList.contains('on'))renderSongs(true)}
 
 /* ===== admin ===== */
 const GAS=`// 年末晚聚拍貼：收到照片就存進指定的 Google 雲端資料夾
@@ -2612,26 +2698,28 @@ function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }`;
 $('#gasCode').textContent=GAS;
-let adminOK=false;
+let adminOK=false,admBase=null;
 const unlocked=()=>{if(adminOK)return true;try{return sessionStorage.getItem('xm-admin')=='1'}catch(e){return false}};
 function showAdmin(){const u=unlocked();$('#lock').hidden=u;$('#admBody').hidden=!u;if(u){fillAdmin();renderLines();renderBgmAdmin();renderBye()}else setTimeout(()=>$('#pin').focus(),50)}
-$('#lock').onsubmit=e=>{e.preventDefault();if($('#pin').value==cfg.pin){adminOK=true;try{sessionStorage.setItem('xm-admin','1')}catch(e){}$('#pin').value='';showAdmin()}else $('#pinMsg').textContent='密碼不對，再試一次'};
+$('#lock').onsubmit=e=>{e.preventDefault();if($('#pin').value==cfg.pin){adminOK=true;try{sessionStorage.setItem('xm-admin','1')}catch(e){}$('#pin').value='';if(backTo){const b=backTo;backTo=null;location.hash=b}else showAdmin()}else $('#pinMsg').textContent='密碼不對，再試一次'};
 $('#a_logout').onclick=()=>{adminOK=false;try{sessionStorage.removeItem('xm-admin')}catch(e){}showAdmin()};
 const checks=(id,list,on,nm)=>{$(id).innerHTML=list.map(([v,t])=>`<label><input type="checkbox" name="${nm}" value="${v}" ${on.includes(v)?'checked':''}> ${esc(t)}</label>`).join('')};
 function fillAdmin(){['t1','t2','date','place'].forEach(k=>$('#a_'+k).value=cfg[k]);$('#a_schools').value=cfg.schools.join('，');$('#a_groups').value=(cfg.groups||[]).join('，');
  checks('#a_tabs',TABS,cfg.tabs,'tabs');checks('#a_frames',FRAMES.map(f=>[f.id,f.name]),cfg.frames,'frames');checks('#a_filters',FILTERS.map(f=>[f.id,f.name]),cfg.filters,'filters');
  $('#a_cd').value=cfg.cd;$('#a_beauty').value=cfg.beauty;$('#a_sound').checked=cfg.sound;$('#a_music').checked=cfg.music;$('#a_pop').checked=cfg.pop;$('#a_time').value=cfg.time;$('#a_lives').value=cfg.lives;$('#a_tasks').value=cfg.tasks;$('#a_cast').value=cfg.cast||'';$('#a_pin').value=cfg.pin;
- $('#a_gas').value=cfg.up.gas;$('#a_sync').checked=cfg.sync!==false;syncMsg();$('#a_token').value=cfg.up.token;document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value==cfg.up.mode);modeUI();upStatus()}
+ $('#a_gas').value=cfg.up.gas;$('#a_sync').checked=cfg.sync!==false;syncMsg();$('#a_token').value=cfg.up.token;document.querySelectorAll('[name=mode]').forEach(r=>r.checked=r.value==cfg.up.mode);modeUI();upStatus();$('#a_pin').readOnly=!!SITE.pin;admBase=null;admBase=formVals()}
 function modeUI(){const m=document.querySelector('[name=mode]:checked')?.value||'none';$('#m_folder').hidden=m!='folder';$('#m_gas').hidden=m!='gas';$('#a_test').disabled=m=='none'}
 $('#a_mode').onchange=modeUI;
 const vals=nm=>[...document.querySelectorAll(`[name=${nm}]:checked`)].map(x=>x.value);
-function readAdmin(){const n=(id,a,b,d)=>{const v=Math.round(+$(id).value);return v>=a&&v<=b?v:d};
- const sc=$('#a_schools').value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean);
- Object.assign(cfg,{t1:$('#a_t1').value.trim()||DEF.t1,t2:$('#a_t2').value.trim()||DEF.t2,date:$('#a_date').value.trim(),place:$('#a_place').value.trim(),schools:sc.length?sc:DEF.schools,sync:$('#a_sync').checked,groups:$('#a_groups').value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean),
+const formVals=()=>{const n=(id,a,b,d)=>{const v=Math.round(+$(id).value);return v>=a&&v<=b?v:d},sc=$('#a_schools').value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean);
+ return{t1:$('#a_t1').value.trim()||DEF.t1,t2:$('#a_t2').value.trim()||DEF.t2,date:$('#a_date').value.trim(),place:$('#a_place').value.trim(),schools:sc.length?sc:DEF.schools,sync:$('#a_sync').checked,groups:$('#a_groups').value.split(/[,，、\n]/).map(s=>s.trim()).filter(Boolean),
   tabs:vals('tabs'),frames:vals('frames').length?vals('frames'):['poster'],filters:vals('filters').length?vals('filters'):['none'],cd:+$('#a_cd').value,beauty:+$('#a_beauty').value,sound:$('#a_sound').checked,music:$('#a_music').checked,pop:$('#a_pop').checked,
-  bgmBar:$('#a_bgmBar').checked,bgmN:readBgmNames(),time:n('#a_time',15,180,60),lives:n('#a_lives',1,5,3),tasks:$('#a_tasks').value,cast:$('#a_cast').value,pin:$('#a_pin').value.trim()||cfg.pin,
-  up:{mode:document.querySelector('[name=mode]:checked')?.value||'none',gas:$('#a_gas').value.trim(),token:$('#a_token').value.trim()}})}
-$('#a_save').onclick=()=>{const oldTasks=cfg.tasks;readAdmin();saveCfg();$('#cd').value=cfg.cd;fillAdmin();toast('設定已儲存，前台已更新');renderBgmBar();retryAll();remote=null;cfgPush();pushScores()};
+  bgmN:readBgmNames(),time:n('#a_time',15,180,cfg.time),lives:n('#a_lives',1,5,cfg.lives),tasks:$('#a_tasks').value,cast:$('#a_cast').value,pin:$('#a_pin').value.trim()||cfg.pin,
+  up:{mode:document.querySelector('[name=mode]:checked')?.value||'none',gas:$('#a_gas').value.trim(),token:$('#a_token').value.trim()}}};
+/* only what was really changed in the form counts, so an old page cannot undo settings made on another computer */
+function admDiff(){const o={};if(!admBase)return o;const v=formVals();for(const k in v)if(JSON.stringify(v[k])!==JSON.stringify(admBase[k]))o[k]=v[k];return o}
+function readAdmin(){const d=admDiff();if('cast' in d)d.castV=1;Object.assign(cfg,d);return d}
+$('#a_save').onclick=()=>{const d=readAdmin(),keys=Object.keys(d).filter(k=>CFG_KEYS.includes(k));saveCfg();$('#cd').value=cfg.cd;fillAdmin();toast('設定已儲存，前台已更新');renderBgmBar();retryAll();if(d.up||'sync' in d)remote=null;if(keys.length)cfgPush(keys);else pushScores()};
 $('#a_pick').onclick=pickDir;
 $('#a_copy').onclick=async()=>{const t=$('#gasCode').textContent.replace(/const TOKEN = '.*?';/,`const TOKEN = '${($('#a_token').value.trim()||'xmas2026').replace(/'/g,'')}';`);try{await navigator.clipboard.writeText(t);toast('已複製程式')}catch(e){const r=document.createRange();r.selectNodeContents($('#gasCode'));getSelection().removeAllRanges();getSelection().addRange(r);toast('請按 Ctrl+C 複製')}};
 $('#a_token').oninput=()=>$('#gasCode').textContent=GAS.replace(/const TOKEN = '.*?';/,`const TOKEN = '${($('#a_token').value.trim()||'xmas2026').replace(/'/g,'')}';`);
@@ -2649,10 +2737,12 @@ twoStep('#a_snow0','重置雪人',()=>{addRow({g:'reset',n:'snow'});try{tSnowSyn
 twoStep('#a_lines0','重置薑幹話',()=>{addRow({g:'reset',n:'line'});renderLines();toast(syncOn()?'已重置，所有裝置的薑幹話會跟著清空':'已重置這台電腦的薑幹話')});
 twoStep('#a_chars','重置薑餅人',()=>{addRow({g:'reset',n:'gb'});resetPull();renderLB();toast(syncOn()?'已重置，所有裝置的薑餅人會跟著清空':'已重置這台電腦的薑餅人')});
 twoStep('#a_hist','清空抽籤紀錄',()=>{hist=[];store.set('xm-hist',[]);renderHist()});
-twoStep('#a_default','全部恢復預設',()=>{cfg=JSON.parse(JSON.stringify(DEF));saveCfg();fillAdmin();cfgPush()});
+twoStep('#a_default','全部恢復預設',()=>{const keep={};['up','pin','sync','bgmVol','v3','v4','v5','v6','v7','v8','v9','v10','vsAdded'].forEach(k=>{if(cfg[k]!==undefined)keep[k]=cfg[k]});cfg=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);saveCfg();fillAdmin();cfgPush()});
 $('#a_taskReset').onclick=()=>{$('#a_tasks').value=DEF_TASKS;toast('已換回預設題目，記得按儲存')};
 $('#a_export').onclick=()=>{readAdmin();const out={...cfg};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='年末晚聚設定.json';a.click();toast('設定已下載')};
-$('#a_import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(typeof d!='object'||!d)throw 0;cfg=Object.assign({},DEF,d);cfg.up=Object.assign({},DEF.up,d.up);saveCfg();fillAdmin();cfgPush();toast('設定已匯入')}catch(err){toast('這個設定讀不了')}e.target.value=''};
+$('#a_import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(typeof d!='object'||!d)throw 0;
+ const ok={},same=(a,b)=>Array.isArray(b)?Array.isArray(a)&&a.every(x=>typeof x=='string'):typeof a==typeof b;CFG_KEYS.forEach(k=>{if(d[k]!==undefined&&(k in DEF?same(d[k],DEF[k]):k=='bgmN'&&typeof d[k]=='object'))ok[k]=d[k]});
+ if(!('t2' in ok)&&!('tabs' in ok)&&!('cast' in ok))throw 0;if(ok.tabs)ok.tabs=ok.tabs.filter(t=>TABS.some(x=>x[0]==t));if(ok.cast)ok.castV=1;Object.assign(cfg,ok);if(!SITE.gas&&d.up&&typeof d.up.gas=='string')cfg.up=Object.assign({},DEF.up,d.up);if(!SITE.pin&&d.pin)cfg.pin=String(d.pin);saveCfg();fillAdmin();cfgPush(Object.keys(ok));toast('設定已匯入')}catch(err){toast('這個設定讀不了')}e.target.value=''};
 
 /* ===== boot ===== */
 /* page-wide pixel snow: a 1/3-size canvas blown up, flakes are small pixel crosses and dots in a pale blue that shows on the paper */
