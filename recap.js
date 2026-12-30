@@ -16,7 +16,7 @@ const DATA=[
 const root=$('#recap');let built=false,list=[],at=0,back=null;
 const np=DATA.reduce((a,d)=>a+d.p.length,0);
 function build(){if(built)return;built=true;
- root.innerHTML=`<div class="rcTop"><div><h2>回顧夜</h2><p class="lead">12.29 那一晚的照片，按照程序排好了。點照片可以放大和下載。</p><p class="rcN">${np} 張照片</p>
+ root.innerHTML=`<div class="rcTop"><div><h2>回顧夜</h2><p class="lead">點照片可以放大和下載。</p><p class="rcN">${np} 張照片</p>
  <div class="rcJump" role="group" aria-label="跳到程序">${DATA.map(d=>`<button type="button" data-torn="${d.c}" data-j="${d.k}">${d.n}</button>`).join('')}</div></div></div>`+
  DATA.map((d,i)=>`<div class="rcSec" id="rc-${d.k}"><div class="rcH"><span class="rcT">${d.t}</span><h3 data-torn="${d.c}">${d.n}</h3>${d.s?`<span class="rcS">${d.s}</span>`:''}</div><div class="rcG">${d.p.map((p,j)=>`<button type="button" class="rcP" data-s="${i}" data-i="${j}"${j>=FIRST?' hidden':''} style="--r:${(p[1]/p[2]).toFixed(3)}" aria-label="放大：${p[3]||d.n+' 第 '+(j+1)+' 張'}"><img loading="lazy" decoding="async" src="${DIR+p[0]}_s.jpg" width="${p[1]}" height="${p[2]}" alt="">${p[3]?`<span>${p[3]}</span>`:''}</button>`).join('')}</div>${d.p.length>FIRST?`<button type="button" class="rcMore" data-torn="paper" data-m="${i}">看全部 ${d.p.length} 張</button>`:''}</div>`).join('');
  torn(root);
