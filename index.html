@@ -387,6 +387,7 @@ footer a{color:var(--ink)}
 .wheelBox{max-width:min(560px,56vh)}@media(max-width:860px){.wheelBox{max-width:560px}}
 .sched li.now,.sched li.next{scroll-margin:20vh}
 </style>
+<link rel="stylesheet" href="recap.css">
 </head>
 <body>
 <canvas id="snowBg" aria-hidden="true"></canvas>
@@ -400,6 +401,7 @@ footer a{color:var(--ink)}
   <div class="meta" id="hMeta"></div>
  </div>
  <div class="wrap"><nav id="nav">
+  <a href="#recap" data-torn="pink">回顧夜</a>
   <a href="#photo" data-torn="yel">拍貼機</a>
   <a href="#make" data-torn="blue">捏薑餅人</a>
   <a href="#catch" data-torn="grn">接禮物</a>
@@ -415,6 +417,8 @@ footer a{color:var(--ink)}
 
 <main class="band" style="padding-top:0">
 <div class="wrap">
+
+<section id="recap"></section>
 
 <section id="photo">
  <div class="grid">
@@ -832,7 +836,7 @@ const FRAMES=[{id:'poster',name:'海報風',n:1},{id:'tree',name:'聖誕樹',n:1
 const FILTERS=[{id:'none',name:'自然',f:'brightness(1.04) contrast(1.02) saturate(1.04)'},{id:'warm',name:'暖暖燭光',f:'brightness(1.05) saturate(1.12) sepia(.12)',t:'rgba(255,170,100,.25)'},{id:'cool',name:'冬夜',f:'brightness(1.04) contrast(1.04) saturate(.92)',t:'rgba(110,160,255,.3)'},{id:'bright',name:'美白',f:'brightness(1.1) contrast(.95) saturate(1.02)'},{id:'pink',name:'粉嫩',f:'brightness(1.06) saturate(1.08) contrast(.97)',t:'rgba(255,140,180,.25)'},{id:'film',name:'底片',f:'sepia(.25) contrast(.96) brightness(1.06) saturate(.92)'},{id:'bw',name:'黑白',f:'grayscale(1) contrast(1.08) brightness(1.05)'}];
 /* soft-skin pass: a blurred copy laid over the photo at low opacity */
 const BEAUTY=[{a:0,css:0,k:1},{a:.28,css:2,k:450},{a:.42,css:2.5,k:380}];
-const TABS=[['photo','拍貼機'],['make','捏薑餅人'],['catch','接禮物'],['wheel','交換禮物抽籤'],['cards','大家談'],['vs','對戰'],['town','薑幹話'],['song','點歌'],['bye','神秘影片'],['flow','程序']];
+const TABS=[['photo','拍貼機'],['make','捏薑餅人'],['catch','接禮物'],['wheel','交換禮物抽籤'],['cards','大家談'],['vs','對戰'],['town','薑幹話'],['song','點歌'],['bye','神秘影片'],['flow','程序'],['recap','回顧夜']];
 const DEF_TASKS=`為什麼選現在讀的學校或科系 學到現在的感想
 最近的煩惱
 畢業之後的規劃
@@ -884,6 +888,7 @@ if(!cfg.v9){cfg.v9=true;if(!cfg.tabs.includes('song')){const i=cfg.tabs.indexOf(
 if(!cfg.v10){cfg.v10=true;if(!cfg.tabs.includes('flow'))cfg.tabs.push('flow');store.set('xm-cfg',cfg)}
 if(!cfg.vsAdded){cfg.vsAdded=true;if(!cfg.tabs.includes('vs'))cfg.tabs=[...cfg.tabs,'vs'];store.set('xm-cfg',cfg)}
 /* the BGM bar belongs to one computer only (it used to travel with the shared settings) */
+if(!cfg.v11){cfg.v11=true;if(!cfg.tabs.includes('recap'))cfg.tabs.push('recap');store.set('xm-cfg',cfg)}
 if('bgmBar' in cfg){if(cfg.bgmBar===true&&!TOUCH&&store.get('xm-bgmbar',null)===null&&unlockedS())store.set('xm-bgmbar',true);delete cfg.bgmBar;store.set('xm-cfg',cfg)}
 function unlockedS(){try{return sessionStorage.getItem('xm-admin')=='1'}catch(e){return false}}
 let cfgVer=0;
@@ -927,7 +932,7 @@ let tornN=0;function torn(root=document){root.querySelectorAll('[data-torn]').fo
 torn();paint($('#hdrStar'),'star');paint($('#ptr'),'star');
 
 /* ---------- routing ---------- */
-const ALL=['photo','make','catch','wheel','cards','vs','town','song','bye','flow','judge','board','admin'];
+const ALL=['recap','photo','make','catch','wheel','cards','vs','town','song','bye','flow','judge','board','admin'];
 function route(){const h=location.hash.slice(1),t=ALL.includes(h)&&(h=='admin'||h=='board'||h=='make'||h=='judge'||cfg.tabs.includes(h))?h:(cfg.tabs[0]||'admin');
  document.body.classList.toggle('boardMode',t=='board');if(t=='board')setTimeout(renderBoard);else closeReveal();if(t=='town')setTimeout(townStart);else townStop();
  if(t!='make'){mkEdit=null;mkBack=null;mkA=null}if(t!='catch')clearTimeout(cardT);if(t!='vs'){vT.forEach(clearTimeout);vT=[]}if(t!='catch'&&t!='vs'&&$('#res').open)$('#res').close();
@@ -2775,7 +2780,9 @@ $('#a_import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
 charsUniq();$('#cd').value=cfg.cd;renderGal();renderHist();applyCfg();resetPull();renderMe();route();loadDir();pushScores();renderBgmBar();G.px=GW/2;drawGame();pixFontP.then(()=>{for(const k in spriteCache)delete spriteCache[k];if(!G.run)drawGame();try{drawWheel()}catch(e){}if(!V.run)vsIdle()});
 pixFontP.then(()=>{for(const k in layerCache)delete layerCache[k]});
 document.fonts?.ready.then(()=>{for(const k in spriteCache)delete spriteCache[k];for(const k in layerCache)delete layerCache[k];paint($('#tray').querySelector('[data-k=bubble] canvas'),'bubble');drawWheel();drawGame()});
+window.RC={$,torn,stopBgm(){if(BGM.on)bgmStop()}};
 }
 </script>
+<script src="recap.js"></script>
 </body>
 </html>
