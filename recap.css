@@ -20,3 +20,15 @@
 .rcG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rcP{height:auto;aspect-ratio:3/2;max-width:none}.rcP span{font-size:14px;padding:1px 6px}
 #rcCap{order:-1;width:100%}.rcBar button,.rcBar .btn{padding:8px 14px;font-size:16px}}
 body:has(#recap.on) #bgmBar{display:none}
+.rcUp{max-width:560px;margin-top:14px}
+.rcUp label{display:block;margin-bottom:6px;font-size:18px}
+#rcWho{width:100%;max-width:300px}
+.rcUpB{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 10px}
+.rcHint{margin:0;font-size:16px}
+.rcList{list-style:none;margin:14px 0 0;padding:0}
+.rcList li{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:2px solid var(--ink);padding:4px 0}
+.rcList li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcList li b{flex:none;font-weight:400}
+.rcList li button{flex:none;padding:4px 8px;font-size:16px;text-decoration:underline}
+.rcList .rc_ok b{background:var(--grn);padding:2px 8px}.rcList .rc_fail b,.rcList .rc_big b{background:var(--pink);padding:2px 8px}
+#rcMsg{min-height:1.6em;margin:12px 0 0;font-size:18px}

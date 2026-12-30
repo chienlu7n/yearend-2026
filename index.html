@@ -387,7 +387,7 @@ footer a{color:var(--ink)}
 .wheelBox{max-width:min(560px,56vh)}@media(max-width:860px){.wheelBox{max-width:560px}}
 .sched li.now,.sched li.next{scroll-margin:20vh}
 </style>
-<link rel="stylesheet" href="recap.css?v=2">
+<link rel="stylesheet" href="recap.css?v=3">
 </head>
 <body>
 <canvas id="snowBg" aria-hidden="true"></canvas>
@@ -1209,11 +1209,11 @@ async function pickDir(){if(!window.showDirectoryPicker){toast('這個瀏覽器�
  try{dir=await showDirectoryPicker({mode:'readwrite',id:'xmas'});await idb.set('dir',dir);dirOK=true;toast('已選擇資料夾「'+dir.name+'」')}catch(e){}upStatus();retryAll()}
 async function reconnect(){if(!dir)return pickDir();try{dirOK=(await dir.requestPermission({mode:'readwrite'}))=='granted'}catch(e){dirOK=false}upStatus();if(dirOK)retryAll()}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
-async function send(blob,name){const m=cfg.up.mode;
+async function send(blob,name,ms=90000){const m=cfg.up.mode;
  if(m=='folder'){if(!dir||!dirOK)throw Error('資料夾還沒連接');const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
  else if(m=='gas'){if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.up.gas))throw Error('還沒填 Apps Script 網址');
   // plain-text POST is a "simple" request, so the Apps Script reply (with the share link) can be read
-  let j=null;try{j=await jfetch(cfg.up.gas,{method:'POST',body:JSON.stringify({token:cfg.up.token,name,type:blob.type||'image/jpeg',data:await b64(blob)})},90000)}catch(e){throw Error('連不上雲端，請確認網路後再試')}
+  let j=null;try{j=await jfetch(cfg.up.gas,{method:'POST',body:JSON.stringify({token:cfg.up.token,name,type:blob.type||'image/jpeg',data:await b64(blob)})},ms)}catch(e){throw Error('連不上雲端，請確認網路後再試')}
   if(!j)throw Error('雲端沒有回應，請確認部署的存取權是「所有人」');
   if(!j.ok)throw Error(j.error||'上傳失敗');
   return j.view||(j.id?`https://drive.google.com/file/d/${j.id}/view`:'')}}
@@ -2780,9 +2780,9 @@ $('#a_import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
 charsUniq();$('#cd').value=cfg.cd;renderGal();renderHist();applyCfg();resetPull();renderMe();route();loadDir();pushScores();renderBgmBar();G.px=GW/2;drawGame();pixFontP.then(()=>{for(const k in spriteCache)delete spriteCache[k];if(!G.run)drawGame();try{drawWheel()}catch(e){}if(!V.run)vsIdle()});
 pixFontP.then(()=>{for(const k in layerCache)delete layerCache[k]});
 document.fonts?.ready.then(()=>{for(const k in spriteCache)delete spriteCache[k];for(const k in layerCache)delete layerCache[k];paint($('#tray').querySelector('[data-k=bubble] canvas'),'bubble');drawWheel();drawGame()});
-window.RC={$,torn};
+window.RC={$,torn,send,ready:()=>cfg.up.mode=='gas'};
 }
 </script>
-<script src="recap.js?v=3"></script>
+<script src="recap.js?v=4"></script>
 </body>
 </html>
